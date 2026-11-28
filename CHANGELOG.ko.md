@@ -4,6 +4,7 @@
 
 ## 미배포
 
+- S64: `list`의 각 항목이 `modified`를 담는다. Unix epoch 이후 millisecond 단위의 수정 시각이며, 대상이 있는 symbolic link는 대상의 시각을 담는다. view가 파일을 최신순으로 정렬할 수 있다. `tests/serve_test.go`의 case 2개가 파일, 폴더, 대상이 있는 link와 없는 link를 다룬다.
 - S63: 후보 version은 0.0.13이며, `write`의 member `executable`(S62)을 담는다.
 - S62: `write`가 선택 boolean `executable`을 받는다. `true`면 새 파일과 기존 파일 모두에 쓴 파일의 mode를 0755로 정확히 설정하며, 이는 `expect` 검사 뒤, byte를 쓰기 전에 일어난다. member가 없으면 동작은 그대로이고, boolean이 아닌 `executable`은 `write executable must be a boolean`으로 실패한다. `tests/executable_test.go`의 case 5개가 제한적인 umask 아래의 새 파일, 기존 파일, member가 없을 때 mode 유지, boolean이 아닌 값의 거절, 바뀐 파일을 다룬다.
 - S61: 후보 version은 0.0.12이며, `createFolder`(S58), `write`와 `writeBytes`의 member(S59), 명세의 `sidecar.json` member(S60)를 담는다.

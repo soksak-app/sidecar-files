@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/soksak-app/sidecar-files/src/files"
 )
@@ -55,6 +56,13 @@ func TestListReturnsDirectoriesFirstThenFilesByName(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(root, "b-dir", "empty"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	// Each entry gets a fixed modification time, so the listing is compared as one literal text.
+	for i, entry := range []string{"b-dir", "src", "a.txt", "z.txt", "src/main.go"} {
+		at := time.UnixMilli(1700000000000 + int64(i)*1000)
+		if err := os.Chtimes(filepath.Join(root, entry), at, at); err != nil {
+			t.Fatal(err)
+		}
+	}
 	events := serve(t, request(t, root, "1", ""), request(t, root, "2", "src"), request(t, root, "3", "b-dir/empty"))
 	if got, _ := json.Marshal(events[2].Body); string(got) != `{"id":"3","entries":[]}` {
 		t.Fatalf("empty listing = %s", got)
@@ -64,15 +72,50 @@ func TestListReturnsDirectoriesFirstThenFilesByName(t *testing.T) {
 		t.Fatalf("events = %+v", events)
 	}
 	got, _ := json.Marshal(events[0].Body)
-	want := `{"id":"1","entries":[{"directory":true,"name":"b-dir"},{"directory":true,"name":"src"},{"directory":false,"name":"a.txt"},{"directory":false,"name":"z.txt"}]}`
+	want := `{"id":"1","entries":[{"directory":true,"modified":1700000000000,"name":"b-dir"},{"directory":true,"modified":1700000001000,"name":"src"},{"directory":false,"modified":1700000002000,"name":"a.txt"},{"directory":false,"modified":1700000003000,"name":"z.txt"}]}`
 	if string(got) != want {
 		t.Fatalf("root listing = %s, want %s", got, want)
 	}
 	if events[0].Surface != "state:files:p1" {
 		t.Fatalf("surface = %q", events[0].Surface)
 	}
-	if got, _ := json.Marshal(events[1].Body); string(got) != `{"id":"2","entries":[{"directory":false,"name":"main.go"}]}` {
+	if got, _ := json.Marshal(events[1].Body); string(got) != `{"id":"2","entries":[{"directory":false,"modified":1700000004000,"name":"main.go"}]}` {
 		t.Fatalf("src listing = %s", got)
+	}
+}
+
+// A symbolic link with a target carries the modification time of its target, as it carries the kind of its target; a link without a
+// target carries its own modification time (docs/spec/files.md, list).
+func TestListReturnsTheModificationTimeOfEachEntryInMilliseconds(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "art"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "hero.png"), []byte("png"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("hero.png", filepath.Join(root, "link.png")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("missing.png", filepath.Join(root, "dangling.png")); err != nil {
+		t.Fatal(err)
+	}
+	art, hero := time.UnixMilli(1700000000123), time.UnixMilli(1700000005456)
+	if err := os.Chtimes(filepath.Join(root, "art"), art, art); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(filepath.Join(root, "hero.png"), hero, hero); err != nil {
+		t.Fatal(err)
+	}
+	dangling, err := os.Lstat(filepath.Join(root, "dangling.png"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	events := serve(t, request(t, root, "1", ""))
+	got, _ := json.Marshal(events[0].Body)
+	want := fmt.Sprintf(`{"id":"1","entries":[{"directory":true,"modified":1700000000123,"name":"art"},{"directory":false,"modified":%d,"name":"dangling.png"},{"directory":false,"modified":1700000005456,"name":"hero.png"},{"directory":false,"modified":1700000005456,"name":"link.png"}]}`, dangling.ModTime().UnixMilli())
+	if string(got) != want {
+		t.Fatalf("listing = %s, want %s", got, want)
 	}
 }
 

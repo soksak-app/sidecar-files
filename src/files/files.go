@@ -80,6 +80,9 @@ type Request struct {
 type Entry struct {
 	Name      string `json:"name"`
 	Directory bool   `json:"directory"`
+	// Modified is the modification time of the entry in milliseconds since the Unix epoch; a symbolic link with a target carries
+	// the time of its target.
+	Modified int64 `json:"modified"`
 }
 
 // EventBody 는 요청의 답(목록, 내용, 쓰기, 감시 확인, 실패)이나 감시한 경로의 변경 하나를 담는다.
@@ -407,13 +410,20 @@ func List(root, path string) ([]Entry, error) {
 	}
 	entries := make([]Entry, 0, len(read))
 	for _, item := range read {
-		directory := item.IsDir()
-		// 디렉터리를 가리키는 심볼릭 링크도 디렉터리로 보인다. 대상이 없는 링크는 디렉터리가 아니다.
-		if item.Type()&os.ModeSymlink != 0 {
-			info, err := os.Stat(filepath.Join(target, item.Name()))
-			directory = err == nil && info.IsDir()
+		// The entry's own information, read with lstat. An entry removed after the directory read fails the listing with its
+		// error, so no listed entry is dropped or given a time it does not have.
+		info, err := item.Info()
+		if err != nil {
+			return nil, err
 		}
-		entries = append(entries, Entry{Name: item.Name(), Directory: directory})
+		// 디렉터리를 가리키는 심볼릭 링크도 디렉터리로 보인다. 대상이 없는 링크는 디렉터리가 아니다.
+		// A link with a target carries the kind and the time of its target; a link without a target keeps its own.
+		if item.Type()&os.ModeSymlink != 0 {
+			if followed, err := os.Stat(filepath.Join(target, item.Name())); err == nil {
+				info = followed
+			}
+		}
+		entries = append(entries, Entry{Name: item.Name(), Directory: info.IsDir(), Modified: info.ModTime().UnixMilli()})
 	}
 	sort.Slice(entries, func(i, j int) bool {
 		if entries[i].Directory != entries[j].Directory {

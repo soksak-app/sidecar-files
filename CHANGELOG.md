@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- S64: Each entry of `list` carries `modified`, the modification time in milliseconds since the Unix epoch; a symbolic link with a target carries the time of its target. A view can order the files newest first. Two cases in `tests/serve_test.go` cover files, a folder, a link with a target and a link without one.
 - S63: The candidate is 0.0.13, which carries the executable member of `write` (S62).
 - S62: `write` takes an optional boolean `executable`. `true` sets the mode of the written file to 0755 exactly, for a new file and for an existing file, after the `expect` check and before any byte is written. Without the member the behaviour is unchanged, and a non-boolean `executable` fails with `write executable must be a boolean`. Five cases in `tests/executable_test.go` cover a new file under a restrictive umask, an existing file, the unchanged mode without the member, the refusal of a non-boolean value and a changed file.
 - S61: The candidate is 0.0.12, which carries `createFolder` (S58), the members of `write` and `writeBytes` (S59) and the `sidecar.json` members of the specification (S60).
