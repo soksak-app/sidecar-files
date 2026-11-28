@@ -3,6 +3,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## Unreleased
+- S65: A request with the `grant` member reads only: `list`, `read`, `readBytes` and `git` run, and any other operation fails with `grant request refuses operation <operation>` before it runs. The manifest declares `grant: true`.
 - S65: `list` follows a symbolic link only to a target inside the root and reports a link whose target lies outside the root as itself. A folder with more than 10000 direct entries fails `list` with `list has more than 10000 entries`.
 
 - S64: Each entry of `list` carries `modified`, the modification time in milliseconds since the Unix epoch; a symbolic link with a target carries the time of its target. A view can order the files newest first. Two cases in `tests/serve_test.go` cover files, a folder, a link with a target and a link without one.

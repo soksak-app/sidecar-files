@@ -56,6 +56,8 @@ import (
 type Request struct {
 	Surface string `json:"surface"`
 	Root    string `json:"root,omitempty"`
+	// Grant is true for a request of a folder grant, which reads the granted folder only (docs/spec/sidecars.md#folder-grant).
+	Grant bool `json:"grant,omitempty"`
 	// Cids are the correlation identifiers of the inputs that the request continues. A reply carries them back.
 	Cids   []string `json:"cids,omitempty"`
 	Closed bool     `json:"closed,omitempty"`
@@ -205,6 +207,14 @@ func Serve(in io.Reader, out io.Writer, log *events.Log) error {
 func handle(watches *watches, trees *treeRoutes, request Request, body *EventBody, trace Trace) error {
 	if request.Root == "" {
 		return fmt.Errorf("%s requires a root", request.Body.Operation)
+	}
+	// A grant request reads only: an operation that writes, creates, watches or keeps a snapshot is refused before it runs.
+	if request.Grant {
+		switch request.Body.Operation {
+		case "list", "read", "readBytes", "git":
+		default:
+			return fmt.Errorf("grant request refuses operation %s", request.Body.Operation)
+		}
 	}
 	switch request.Body.Operation {
 	case "list":
