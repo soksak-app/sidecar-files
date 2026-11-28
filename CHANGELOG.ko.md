@@ -3,6 +3,7 @@
 [English](CHANGELOG.md)
 
 ## 미배포
+- S65: `list`는 대상이 root 안에 있는 symbolic link만 따라가며, 대상이 root 밖에 있는 링크는 링크 자신으로 보고한다. 직계 항목이 10000개를 넘는 folder는 `list`가 `list has more than 10000 entries`로 실패한다.
 
 - S64: `list`의 각 항목이 `modified`를 담는다. Unix epoch 이후 millisecond 단위의 수정 시각이며, 대상이 있는 symbolic link는 대상의 시각을 담는다. view가 파일을 최신순으로 정렬할 수 있다. `tests/serve_test.go`의 case 2개가 파일, 폴더, 대상이 있는 link와 없는 link를 다룬다.
 - S63: 후보 version은 0.0.13이며, `write`의 member `executable`(S62)을 담는다.

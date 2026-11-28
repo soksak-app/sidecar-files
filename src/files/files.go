@@ -397,8 +397,11 @@ func within(base, target string) bool {
 	return err == nil && inside != ".." && !strings.HasPrefix(inside, ".."+string(filepath.Separator))
 }
 
+// listLimit is the largest number of direct entries that list returns for one folder; a folder with more fails the listing.
+const listLimit = 10000
+
 // List 는 root 안의 상대 경로 path 에 있는 디렉터리의 항목을 디렉터리 먼저, 각 묶음은 이름순으로 반환한다.
-// 심볼릭 링크를 따라간 경로가 root 를 벗어나면 실패한다.
+// 심볼릭 링크는 대상이 root 안에 있을 때만 따라가며, 그 밖의 링크는 링크 자신의 정보를 준다. 항목이 listLimit 을 넘으면 실패한다.
 func List(root, path string) ([]Entry, error) {
 	target, err := resolve(root, path)
 	if err != nil {
@@ -407,6 +410,9 @@ func List(root, path string) ([]Entry, error) {
 	read, err := os.ReadDir(target)
 	if err != nil {
 		return nil, err
+	}
+	if len(read) > listLimit {
+		return nil, fmt.Errorf("list has more than %d entries", listLimit)
 	}
 	entries := make([]Entry, 0, len(read))
 	for _, item := range read {
@@ -418,9 +424,12 @@ func List(root, path string) ([]Entry, error) {
 		}
 		// 디렉터리를 가리키는 심볼릭 링크도 디렉터리로 보인다. 대상이 없는 링크는 디렉터리가 아니다.
 		// A link with a target carries the kind and the time of its target; a link without a target keeps its own.
+		// A link whose target lies outside the root keeps its own information, so the listing reveals nothing outside the root.
 		if item.Type()&os.ModeSymlink != 0 {
-			if followed, err := os.Stat(filepath.Join(target, item.Name())); err == nil {
-				info = followed
+			if linked, err := resolve(root, filepath.Join(path, item.Name())); err == nil {
+				if followed, err := os.Stat(linked); err == nil {
+					info = followed
+				}
 			}
 		}
 		entries = append(entries, Entry{Name: item.Name(), Directory: info.IsDir(), Modified: info.ModTime().UnixMilli()})
