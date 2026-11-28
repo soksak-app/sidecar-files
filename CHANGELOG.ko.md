@@ -3,6 +3,7 @@
 [English](CHANGELOG.md)
 
 ## 미배포
+- S65-2: `TestEachGitCallIsAnEventWithItsResult`는 S65-1이 grant `git` status에 추가한 `--no-optional-locks` 플래그를 기대하므로 코드와 맞아 통과한다.
 - S65: `grant` member가 있는 요청은 읽기만 한다. `list`, `read`, `readBytes`, `git`은 실행하고, 그 밖의 작업은 실행 전에 `grant request refuses operation <작업>`으로 실패한다. manifest는 `grant: true`를 선언한다.
 - S65: grant 요청은 granted folder를 `..`나 folder 밖을 가리키는 symbolic link로 벗어나는 `read`, `readBytes` 경로를 거부하고, 33554432 byte를 넘는 파일의 `readBytes`를 거부한다. 문구는 project 요청과 같다(`tests/grant_containment_test.go`).
 - S65: `list`는 대상이 root 안에 있는 symbolic link만 따라가며, 대상이 root 밖에 있는 링크는 링크 자신으로 보고한다. 직계 항목이 10000개를 넘는 folder는 `list`가 `list has more than 10000 entries`로 실패한다.

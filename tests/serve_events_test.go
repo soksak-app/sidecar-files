@@ -188,7 +188,8 @@ func TestEachGitCallIsAnEventWithItsResult(t *testing.T) {
 	if calls[0].Fields["args"] != "rev-parse --show-toplevel" || calls[0].Fields["ok"] != true || calls[0].Level != "info" || strings.Join(calls[0].Cids, ",") != "b2.1" {
 		t.Fatalf("rev-parse %+v", calls[0])
 	}
-	if calls[1].Fields["args"] != "status --porcelain=v1 -z --untracked-files=all" || calls[1].Fields["ok"] != true {
+	// S65-1: every git call carries --no-optional-locks so that a read takes no index lock.
+	if calls[1].Fields["args"] != "--no-optional-locks status --porcelain=v1 -z --untracked-files=all" || calls[1].Fields["ok"] != true {
 		t.Fatalf("status %+v", calls[1])
 	}
 	outside := calls[2]
