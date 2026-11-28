@@ -4,6 +4,7 @@
 
 ## 미배포
 - S65: `grant` member가 있는 요청은 읽기만 한다. `list`, `read`, `readBytes`, `git`은 실행하고, 그 밖의 작업은 실행 전에 `grant request refuses operation <작업>`으로 실패한다. manifest는 `grant: true`를 선언한다.
+- S65: grant 요청은 granted folder를 `..`나 folder 밖을 가리키는 symbolic link로 벗어나는 `read`, `readBytes` 경로를 거부하고, 33554432 byte를 넘는 파일의 `readBytes`를 거부한다. 문구는 project 요청과 같다(`tests/grant_containment_test.go`).
 - S65: `list`는 대상이 root 안에 있는 symbolic link만 따라가며, 대상이 root 밖에 있는 링크는 링크 자신으로 보고한다. 직계 항목이 10000개를 넘는 folder는 `list`가 `list has more than 10000 entries`로 실패한다.
 
 - S64: `list`의 각 항목이 `modified`를 담는다. Unix epoch 이후 millisecond 단위의 수정 시각이며, 대상이 있는 symbolic link는 대상의 시각을 담는다. view가 파일을 최신순으로 정렬할 수 있다. `tests/serve_test.go`의 case 2개가 파일, 폴더, 대상이 있는 link와 없는 link를 다룬다.
