@@ -6,7 +6,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/soksak-app/sidecar-files.git"
+    "url": "https://github.com/soksak-app/sidecar-files"
   },
   "type": "module",
   "packageManager": "pnpm@11.24.0",

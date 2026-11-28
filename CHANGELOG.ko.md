@@ -2,6 +2,10 @@
 
 [English](CHANGELOG.md)
 
+## Unreleased
+
+- S66: package.json의 repository 필드는 registry가 요구하는 https://github.com/soksak-app/sidecar-files 형식이다.
+
 ## 미배포
 - S65-2: `TestEachGitCallIsAnEventWithItsResult`는 S65-1이 grant `git` status에 추가한 `--no-optional-locks` 플래그를 기대하므로 코드와 맞아 통과한다.
 - S65: `grant` member가 있는 요청은 읽기만 한다. `list`, `read`, `readBytes`, `git`은 실행하고, 그 밖의 작업은 실행 전에 `grant request refuses operation <작업>`으로 실패한다. manifest는 `grant: true`를 선언한다.

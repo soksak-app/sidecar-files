@@ -3,6 +3,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## Unreleased
+- S66: The package.json repository field is https://github.com/soksak-app/sidecar-files, the form that the registry requires.
+
 - S65-1: A grant `git` request runs `git status` with `--no-optional-locks`, so it leaves `.git/index` unchanged.
 - S65-2: `TestEachGitCallIsAnEventWithItsResult` expects the `--no-optional-locks` flag that S65-1 added to the grant `git` status, so the test passes on the code.
 - S65: A request with the `grant` member reads only: `list`, `read`, `readBytes` and `git` run, and any other operation fails with `grant request refuses operation <operation>` before it runs. The manifest declares `grant: true`.
