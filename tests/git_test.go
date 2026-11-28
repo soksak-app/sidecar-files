@@ -1,12 +1,14 @@
 package files_test
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func run(t *testing.T, dir string, args ...string) {
@@ -91,5 +93,44 @@ func TestGitFailureWithStatus128IsAnErrorWithItsText(t *testing.T) {
 	}
 	if body := events[0].Body; body.Error == "" || !strings.Contains(body.Error, "bad config line") || body.Entries != nil {
 		t.Fatalf("the reply is %+v, want the error of git", *body)
+	}
+}
+
+// A grant git request reads the repository and writes nothing: a status that refreshes a stale index entry leaves .git/index
+// with the same bytes and modification time.
+func TestAGrantGitRequestLeavesTheIndexUnchanged(t *testing.T) {
+	repo := t.TempDir()
+	run(t, repo, "init", "-q")
+	file := filepath.Join(repo, "kept.txt")
+	write(t, file, "a")
+	run(t, repo, "add", ".")
+	run(t, repo, "commit", "-q", "-m", "base")
+	// A later modification time makes the index entry stale, so a status that refreshes the index would write it.
+	later := time.Now().Add(time.Minute)
+	if err := os.Chtimes(file, later, later); err != nil {
+		t.Fatal(err)
+	}
+	index := filepath.Join(repo, ".git", "index")
+	before, err := os.ReadFile(index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	infoBefore, err := os.Stat(index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reply := grantReply(t, repo, map[string]any{"operation": "git", "id": "g"}); reply["error"] != nil {
+		t.Fatalf("grant git request failed: %v", reply["error"])
+	}
+	after, err := os.ReadFile(index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	infoAfter, err := os.Stat(index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(before, after) || !infoBefore.ModTime().Equal(infoAfter.ModTime()) {
+		t.Fatalf("a grant git request wrote .git/index: modified %v -> %v", infoBefore.ModTime(), infoAfter.ModTime())
 	}
 }

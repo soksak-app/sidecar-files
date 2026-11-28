@@ -45,7 +45,8 @@ func GitStatus(root string, trace Trace) ([]GitEntry, error) {
 	if err != nil {
 		return nil, err
 	}
-	out, err := git(trace, base, "status", "--porcelain=v1", "-z", "--untracked-files=all")
+	// --no-optional-locks keeps status from refreshing .git/index, so a grant git request writes nothing.
+	out, err := git(trace, base, "--no-optional-locks", "status", "--porcelain=v1", "-z", "--untracked-files=all")
 	if err != nil {
 		return nil, err
 	}
