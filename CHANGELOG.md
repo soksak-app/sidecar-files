@@ -10,6 +10,7 @@
 - S65: A request with the `grant` member reads only: `list`, `read`, `readBytes` and `git` run, and any other operation fails with `grant request refuses operation <operation>` before it runs. The manifest declares `grant: true`.
 - S65: Grant requests refuse a `read` or `readBytes` path that leaves the granted folder through `..` or a symbolic link, and a `readBytes` of a file above 33554432 bytes, with the same texts as a project request (`tests/grant_containment_test.go`).
 - S65: `list` follows a symbolic link only to a target inside the root and reports a link whose target lies outside the root as itself. A folder with more than 10000 direct entries fails `list` with `list has more than 10000 entries`.
+- S65: The grant is validated by the Go tests of its refusals, containment, byte and entry limits, and `git` status, and by the host window check of core F1230 (F1230-2-2 and F1739), which passes on the three hosts.
 
 - S64: Each entry of `list` carries `modified`, the modification time in milliseconds since the Unix epoch; a symbolic link with a target carries the time of its target. A view can order the files newest first. Two cases in `tests/serve_test.go` cover files, a folder, a link with a target and a link without one.
 - S63: The version is 0.0.14, which releases the listing times (S64), the grant (S65) and the https repository form (S66) on top of 0.0.13. The row said 0.0.13 carries S62, but 0.0.13 was already tagged with S62 (tag v0.0.13 at 80eb492), so the candidate is the next version.
