@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- S63: version 0.0.14가 릴리즈됐다.
 - S66: package.json의 repository 필드는 registry가 요구하는 https://github.com/soksak-app/sidecar-files 형식이다.
 
 ## 미배포

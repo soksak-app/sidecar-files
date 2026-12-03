@@ -3,6 +3,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## Unreleased
+- S63: Version 0.0.14 is released.
 - S66: The package.json repository field is https://github.com/soksak-app/sidecar-files, the form that the registry requires.
 
 - S65-1: A grant `git` request runs `git status` with `--no-optional-locks`, so it leaves `.git/index` unchanged.
