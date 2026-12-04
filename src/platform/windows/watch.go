@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"unsafe"
 
 	"github.com/soksak-app/sidecar-files/src/platform"
@@ -68,11 +69,9 @@ func (implementation) Watch(path string, changed func(), failed func(error)) (fu
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("event: %w", err), windows.CloseHandle(handle), windows.CloseHandle(completed))
 	}
-	// The watch routine closes the directory and the event of the read; the stop function closes the stop event after the routine
-	// ended, so the event is open whenever the stop function sets it.
 	closeAll := func() error {
 		var first error
-		for _, each := range []windows.Handle{handle, completed} {
+		for _, each := range []windows.Handle{handle, completed, stopped} {
 			if err := windows.CloseHandle(each); err != nil && first == nil {
 				first = fmt.Errorf("close watch of %s: %w", path, err)
 			}
@@ -90,13 +89,20 @@ func (implementation) Watch(path string, changed func(), failed func(error)) (fu
 		return nil
 	}
 	if err := read(); err != nil {
-		return nil, errors.Join(err, closeAll(), windows.CloseHandle(stopped))
+		return nil, errors.Join(err, closeAll())
 	}
-	done := make(chan struct{})
+	// The routine closes the handles when it ends, and the stop function sets the stop event only while the handles are open, so
+	// the lock orders the two. The stop function does not wait for the routine: a change callback may call it, as the policy watch
+	// does, and the routine of that callback cannot end before the callback returns.
+	var mu sync.Mutex
+	ended, stopCalled := false, false
 	routine.Go("watch", func() {
-		defer close(done)
 		defer func() {
-			if err := closeAll(); err != nil {
+			mu.Lock()
+			err := closeAll()
+			ended = true
+			mu.Unlock()
+			if err != nil {
 				failed(err)
 			}
 		}()
@@ -133,17 +139,19 @@ func (implementation) Watch(path string, changed func(), failed func(error)) (fu
 			}
 		}
 	})
-	// Setting the stop event makes the watch routine cancel the pending read and end. The stop function returns after the routine
-	// closed the directory, because an open directory handle keeps the directory and its parents from being removed or renamed.
+	// Setting the stop event makes the watch routine cancel the pending read, close the handles and end. A routine that already
+	// ended after a failure has nothing left to stop.
 	return func() error {
-		err := windows.SetEvent(stopped)
-		if err == nil {
-			<-done
+		mu.Lock()
+		defer mu.Unlock()
+		if stopCalled {
+			return fmt.Errorf("stop the watch of %s: the watch is already stopped", path)
 		}
-		if closeErr := windows.CloseHandle(stopped); closeErr != nil {
-			err = errors.Join(err, closeErr)
+		stopCalled = true
+		if ended {
+			return nil
 		}
-		if err != nil {
+		if err := windows.SetEvent(stopped); err != nil {
 			return fmt.Errorf("stop the watch of %s: %w", path, err)
 		}
 		return nil
