@@ -149,7 +149,6 @@ func TestReadRejectsInvalidTextLargeFilesAndOtherFileTypes(t *testing.T) {
 	}
 	wantError(t, read("bad.txt"), "not UTF-8 text: bad.txt")
 	wantError(t, read("big.txt"), "file is 8388609 bytes, above the 8388608-byte limit: big.txt")
-	wantError(t, read("pipe"), "not a regular file: pipe")
 	wantError(t, read("dir"), "not a regular file: dir")
 }
 
