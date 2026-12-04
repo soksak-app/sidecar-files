@@ -101,7 +101,7 @@ test("release.yml packs darwin-arm64 and linux-x64 on their runners, and one job
   assert.match(pack, /^ {4}if: needs\.gate\.outputs\.release == 'true'$/m);
   assert.match(pack, /^ {4}runs-on: \$\{\{ matrix\.runner \}\}$/m, "pack must run on the runner of its matrix");
   assert.deepEqual([...pack.matchAll(/^ {10}- runner: (\S+)\n {12}platform: (\S+)$/gm)].map((match) => [match[1], match[2]]),
-    [["macos-15", "darwin-arm64"], ["ubuntu-26.04", "linux-x64"]]);
+    [["macos-15", "darwin-arm64"], ["ubuntu-26.04", "linux-x64"], ["windows-latest", "windows-x64"]]);
   assert.match(pack, /^ {8}run: make release .*OUT=dist$/m, "pack must run make release with OUT=dist");
   assert.match(pack, /soksak-sidecar-files-\$VERSION-\$\{\{ matrix\.platform \}\}\.tgz/, "pack must require the pack of its platform");
   assert.match(pack, /uses: actions\/upload-artifact@v4\n {8}with:\n {10}name: release-\$\{\{ matrix\.platform \}\}\n {10}path: dist\/\*\n {10}if-no-files-found: error$/m);
@@ -127,4 +127,12 @@ test("the Windows job of ci.yml runs make test on Windows x64 with GNU Make, bas
   const make = windows.indexOf("run: choco install make --no-progress");
   assert.ok(make >= 0 && make < windows.indexOf("run: make install"), "test-windows must install GNU Make before make install");
   assert.match(windows, /^ {8}run: make test$/m, "test-windows must run make test");
+});
+
+// The release packs windows-x64 on a Windows runner with the commands of the other runners (S75-6).
+test("the pack job runs bash, and on Windows it keeps the line ends and installs GNU Make (S75-6)", { timeout: 1000 }, () => {
+  const { pack } = jobs(release);
+  assert.match(pack, /^ {4}defaults:\n {6}run:\n {8}shell: bash$/m, "pack must run its commands with bash");
+  assert.match(pack, /- name: Keep the line ends of the repository\n {8}if: runner\.os == 'Windows'\n {8}run: git config --global core\.autocrlf false\n {6}- uses: actions\/checkout@v4\n/);
+  assert.match(pack, /- name: Install GNU Make\n {8}if: runner\.os == 'Windows'\n {8}run: choco install make --no-progress\n {6}- name: Install\n/);
 });
