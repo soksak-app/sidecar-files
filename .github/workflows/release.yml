@@ -55,10 +55,6 @@ jobs:
       run:
         shell: bash
     steps:
-      # The Git of the Windows runner converts line ends to CRLF on checkout, and the runner image has no GNU Make (S75-6).
-      - name: Keep the line ends of the repository
-        if: runner.os == 'Windows'
-        run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
@@ -67,6 +63,7 @@ jobs:
         with:
           node-version-file: .node-version
       - uses: pnpm/action-setup@v4
+      # The Windows runner image has no GNU Make (S75-6).
       - name: Install GNU Make
         if: runner.os == 'Windows'
         run: choco install make --no-progress

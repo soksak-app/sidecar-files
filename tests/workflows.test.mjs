@@ -117,23 +117,26 @@ test("release.yml packs darwin-arm64 and linux-x64 on their runners, and one job
 });
 
 // The Windows platform watches and reads the clock (S75-2, S75-3), so CI runs make test on Windows x64; the runner image has no GNU
-// Make, and its Git writes CRLF line ends on checkout unless it is set not to (S75-5).
-test("the Windows job of ci.yml runs make test on Windows x64 with GNU Make, bash and the line ends of the repository (S75-5)", { timeout: 1000 }, () => {
+// Make (S75-5).
+test("the Windows job of ci.yml runs make test on Windows x64 with GNU Make and bash (S75-5)", { timeout: 1000 }, () => {
   const windows = jobs(read(".github/workflows/ci.yml"))["test-windows"];
   assert.ok(windows, "ci.yml must have the job test-windows");
   assert.match(windows, /^ {4}runs-on: windows-latest$/m);
   assert.match(windows, /^ {4}defaults:\n {6}run:\n {8}shell: bash$/m, "test-windows must run its commands with bash");
-  const lineEnds = windows.indexOf("run: git config --global core.autocrlf false");
-  assert.ok(lineEnds >= 0 && lineEnds < windows.indexOf("uses: actions/checkout@v4"), "test-windows must keep LF line ends before the checkout");
   const make = windows.indexOf("run: choco install make --no-progress");
   assert.ok(make >= 0 && make < windows.indexOf("run: make install"), "test-windows must install GNU Make before make install");
   assert.match(windows, /^ {8}run: make test$/m, "test-windows must run make test");
 });
 
 // The release packs windows-x64 on a Windows runner with the commands of the other runners (S75-6).
-test("the pack job runs bash, and on Windows it keeps the line ends and installs GNU Make (S75-6)", { timeout: 1000 }, () => {
+test("the pack job runs bash, and on Windows it installs GNU Make (S75-6)", { timeout: 1000 }, () => {
   const { pack } = jobs(release);
   assert.match(pack, /^ {4}defaults:\n {6}run:\n {8}shell: bash$/m, "pack must run its commands with bash");
-  assert.match(pack, /- name: Keep the line ends of the repository\n {8}if: runner\.os == 'Windows'\n {8}run: git config --global core\.autocrlf false\n {6}- uses: actions\/checkout@v4\n/);
   assert.match(pack, /- name: Install GNU Make\n {8}if: runner\.os == 'Windows'\n {8}run: choco install make --no-progress\n {6}- name: Install\n/);
+});
+
+// Git writes CRLF line ends on checkout where core.autocrlf is true, the default of Git for Windows, and the tests and the checks
+// read the files with LF line ends, so .gitattributes sets LF line ends for every text file of every checkout (S75-5).
+test(".gitattributes keeps LF line ends in every checkout (S75-5)", { timeout: 1000 }, () => {
+  assert.match(read(".gitattributes"), /^\* text=auto eol=lf$/m);
 });
