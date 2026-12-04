@@ -13,7 +13,8 @@
   "files": [
     "sidecar.json",
     "events.json",
-    "build/sok-files"
+    "build/sok-files",
+    "build/sok-files.exe"
   ],
   "devDependencies": {
     "@soksak/kit": "https://github.com/soksak-app/kit/releases/download/v0.0.14/soksak-kit-0.0.14.tgz"

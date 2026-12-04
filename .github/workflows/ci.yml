@@ -51,3 +51,30 @@ jobs:
         run: make install
       - name: Test
         run: make test
+
+  # The Windows platform watches with ReadDirectoryChangesW and reads QueryUnbiasedInterruptTimePrecise (docs/features.md S75-2 and
+  # S75-3), and the release packs windows-x64 (S75-6), so the same test runs on Windows x64. The runner image has no GNU Make, and
+  # its Git converts line ends to CRLF on checkout, which changes the files that the tests read; the recipes run with the sh of Git
+  # for Windows (S75-5).
+  test-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Keep the line ends of the repository
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - uses: pnpm/action-setup@v4
+      - name: Install GNU Make
+        run: choco install make --no-progress
+      - name: Install
+        run: make install
+      - name: Test
+        run: make test

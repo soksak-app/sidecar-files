@@ -2,6 +2,14 @@
 .PHONY: install test build release check-range install-hooks
 
 GO_FLAGS ?=
+
+ifeq ($(OS),Windows_NT)
+# GNU Make for Windows runs a recipe with cmd.exe unless SHELL names a shell, and the recipes and the $(shell) calls of this file
+# are POSIX shell commands, so it runs them with the sh of Git for Windows (S75-5).
+SHELL := sh
+# Windows starts only a file whose name ends with an executable extension, so the executable is build/sok-files.exe (S75-5).
+EXE := .exe
+endif
 # The platform key of the release (core docs/spec/installation.md#sidecar-release).
 PLATFORM := $(shell node -p '(process.platform === "win32" ? "windows" : process.platform) + "-" + process.arch')
 
@@ -41,9 +49,9 @@ test:
 	node_modules/.bin/sok-check docs
 	node_modules/.bin/sok-check commands
 
-# sidecar.json 이 가리키는 build/sok-files 를 쓴다.
+# sidecar.json 이 가리키는 build/sok-files 를 쓴다. Windows 에서는 build/sok-files.exe 다.
 build:
-	$(GO) build $(GO_FLAGS) -o build/sok-files ./src
+	$(GO) build $(GO_FLAGS) -o build/sok-files$(EXE) ./src
 
 release: build
 	@test -n "$(OUT)" || { echo "make release OUT=<folder>" >&2; exit 2; }
