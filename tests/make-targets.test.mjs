@@ -75,3 +75,21 @@ test("each go command of build and test compiles and links for MACOS_MINIMUM und
     }
   }
 });
+
+// No Linux source uses cgo, so the Linux executable links no C library and runs without the C library of the host that built
+// it; without CGO_ENABLED=0 a later import of a standard package that uses cgo would link that library without a failure (S67-1).
+test("each go command of build and test runs without cgo on Linux (S67-1)", {
+  skip: process.platform !== "linux",
+  timeout: 30000,
+}, () => {
+  for (const target of ["build", "test"]) {
+    const lines = recipe(target).split("\n");
+    const commands = lines.filter((line) => /\bgo (?:build|test)\b/.test(line));
+    assert.notEqual(commands.length, 0, `make ${target} runs no go command`);
+    // node --test runs tests that start go, which read CGO_ENABLED from the environment.
+    if (target === "test") commands.push(lines.find((line) => line.includes("node --test tests/")));
+    for (const command of commands) {
+      assert.equal(command.match(/(?:^|\s)CGO_ENABLED=(\S+)/)?.[1], "0", `make ${target} runs with cgo: ${command}`);
+    }
+  }
+});

@@ -19,9 +19,15 @@ test: check-process-identity
 build: check-process-identity
 endif
 
+ifeq ($(shell uname -s),Linux)
+# No Linux source uses cgo, so Go builds the Linux executable without cgo and it links no C library; a test that starts go reads
+# the value from its environment (S67-1).
+LINUX_ENV = CGO_ENABLED=0
+endif
+
 # Each go build and go test runs under scripts/check-link.mjs, which fails it when the linker reports an object built for a newer
 # macOS than the executable declares (S57).
-GO = $(PROCESS_IDENTITY_ENV) $(MACOS_ENV) node scripts/check-link.mjs go
+GO = $(PROCESS_IDENTITY_ENV) $(MACOS_ENV) $(LINUX_ENV) node scripts/check-link.mjs go
 
 # node test 는 sidecar.json 이 선언한 값을 검사하고, sok-check events 는 kit release 의 event source check 와 event catalog 검사다.
 # The installation stage (core docs/spec/plugins.md#repositories): it installs the locked dependencies; the tests, checks and packs consume them without installing.
@@ -30,7 +36,7 @@ install:
 
 test:
 	$(GO) test ./...
-	$(MACOS_ENV) node --test tests/
+	$(MACOS_ENV) $(LINUX_ENV) node --test tests/
 	node_modules/.bin/sok-check events --config event-sources.json --catalog events.json
 	node_modules/.bin/sok-check docs
 	node_modules/.bin/sok-check commands

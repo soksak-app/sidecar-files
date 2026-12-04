@@ -3,6 +3,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## Unreleased
+- S67-1: On Linux, `make build` and `make test` run Go with `CGO_ENABLED=0`, so the Linux executable links no C library. Red: `each go command of build and test runs without cgo on Linux (S67-1)` failed with `make build runs with cgo`. Green: it passes, and `make build` writes a statically linked x86-64 executable.
 - S63: Version 0.0.14 is released.
 - S66: The package.json repository field is https://github.com/soksak-app/sidecar-files, the form that the registry requires.
 

@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- S67-1: Linux에서 `make build`와 `make test`는 Go를 `CGO_ENABLED=0`으로 실행하므로 Linux 실행 파일은 C library를 링크하지 않는다. Red: `each go command of build and test runs without cgo on Linux (S67-1)`가 `make build runs with cgo`로 실패했다. Green: 이 test가 통과하고, `make build`가 static link된 x86-64 실행 파일을 쓴다.
 - S63: version 0.0.14가 릴리즈됐다.
 - S66: package.json의 repository 필드는 registry가 요구하는 https://github.com/soksak-app/sidecar-files 형식이다.
 
