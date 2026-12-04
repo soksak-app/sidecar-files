@@ -3,6 +3,12 @@
 [한국어](CHANGELOG.ko.md)
 
 ## Unreleased
+- S75-1: The Go tests compile for Windows: the POSIX cases of the file operations (umask, inode, mode bits, extended attributes, FIFOs) run under the constraint `unix` in `tests/posix_test.go` and `tests/executable_test.go`, the process tests build `sok-files.exe` on Windows, and the event source test runs the program of the kit with node from a file path.
+- S75-2: Windows watches a directory with `ReadDirectoryChangesW` and a regular file with `ReadDirectoryChangesW` on its folder, keeping the records that name the file; a read that lost its records is reported as a change, and a stop returns without waiting, so a change callback can stop a watch. The watch and policy watch cases pass on Windows x64.
+- S75-3: Windows reads `mono_ns` from `QueryUnbiasedInterruptTimePrecise` in nanoseconds, the clock of core `docs/spec/logging.md#event`.
+- S75-4: Windows returns `not implemented on windows` for `SetProcessDisplayName`, the LaunchServices registration of macOS; the comment and the spec state why.
+- S75-5: On Windows the Makefile runs its recipes with `sh` and `make build` writes `build/sok-files.exe`, which the package publishes; CI runs `make test` on `windows-latest`, and `.gitattributes` keeps LF line ends in every checkout.
+- S75-6: The release workflow packs `soksak-sidecar-files-<version>-windows-x64.tgz` on `windows-latest`.
 - S74: The version is 0.0.16, so the release run publishes S70: the sidecar ends through one cleanup on `SIGTERM` and on the end of its input, which stores `sidecar.files.exit`, ends every watch and flushes the event file. S69 and S71 change only how a release and its checks start.
 - S69: A push to main runs only the checks; a person starts a release with `gh workflow run release.yml -R soksak-app/sidecar-files --ref main`.
 - S68: Version 0.0.15 is released with the `darwin-arm64` and `linux-x64` packs; its release run is the first CI run of S67-2 on Linux x64, and it passed.

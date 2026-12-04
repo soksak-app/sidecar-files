@@ -3,6 +3,12 @@
 [English](CHANGELOG.md)
 
 ## Unreleased
+- S75-1: Go test가 Windows용으로 compile된다. file operation의 POSIX case(umask, inode, mode bit, extended attribute, FIFO)는 `tests/posix_test.go`와 `tests/executable_test.go`에서 constraint `unix`로 실행되고, process test는 Windows에서 `sok-files.exe`를 빌드하며, event source test는 file path에서 kit의 program을 node로 실행한다.
+- S75-2: Windows는 디렉터리를 `ReadDirectoryChangesW`로, 일반 파일을 그 폴더의 `ReadDirectoryChangesW`로 감시하고 그 파일을 가리키는 기록만 남긴다. 기록을 잃은 read는 변화로 알리고, stop은 기다리지 않고 돌아오므로 변화 callback이 감시를 멈출 수 있다. 감시와 policy 감시 case가 Windows x64에서 통과한다.
+- S75-3: Windows는 `mono_ns`를 `QueryUnbiasedInterruptTimePrecise`에서 nanosecond로 읽는다. core `docs/spec/logging.md#event`의 clock이다.
+- S75-4: Windows는 macOS의 LaunchServices 등록인 `SetProcessDisplayName`에 `not implemented on windows`를 돌려주고, 주석과 spec이 그 이유를 적는다.
+- S75-5: Windows에서 Makefile은 recipe를 `sh`로 실행하고 `make build`는 package가 게시하는 `build/sok-files.exe`를 쓴다. CI는 `windows-latest`에서 `make test`를 실행하고, `.gitattributes`가 모든 checkout에 LF 줄 끝을 유지한다.
+- S75-6: release workflow가 `windows-latest`에서 `soksak-sidecar-files-<version>-windows-x64.tgz`를 pack한다.
 
 - S74: version이 0.0.16이므로 release run이 S70을 게시한다. sidecar는 `SIGTERM`과 입력의 끝에서 같은 정리 하나로 끝나며, 그 정리는 `sidecar.files.exit`를 저장하고 모든 watch를 끝내고 event 파일을 flush한다. S69와 S71은 release와 그 검사가 시작하는 방법만 바꾼다.
 - S69: main push는 검사만 실행한다. 사람이 `gh workflow run release.yml -R soksak-app/sidecar-files --ref main`으로 release를 시작한다.
