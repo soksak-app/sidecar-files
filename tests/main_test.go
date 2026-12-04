@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -43,7 +44,13 @@ func sidecarBinary(t *testing.T) string {
 			buildError = err
 			return
 		}
-		builtPath = filepath.Join(folder, "sok-files")
+		// Windows starts only a file whose name ends with an executable extension, so the test builds sok-files.exe there as
+		// make build does.
+		name := "sok-files"
+		if runtime.GOOS == "windows" {
+			name += ".exe"
+		}
+		builtPath = filepath.Join(folder, name)
 		output, err := exec.Command("go", "build", "-o", builtPath, "../src").CombinedOutput()
 		if err != nil {
 			buildError = errors.New(string(output))

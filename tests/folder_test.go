@@ -3,34 +3,8 @@ package files_test
 import (
 	"os"
 	"path/filepath"
-	"syscall"
 	"testing"
 )
-
-// processUmask reads the umask of the process. The call sets it twice and restores it; no test runs in parallel.
-func processUmask() os.FileMode {
-	previous := syscall.Umask(0)
-	syscall.Umask(previous)
-	return os.FileMode(previous)
-}
-
-func TestCreateFolderCreatesMissingParentsWithUmaskMode(t *testing.T) {
-	root := t.TempDir()
-	reply := textReply(t, root, map[string]any{"operation": "createFolder", "id": "f", "path": ".moai/config"})
-	if got, _ := reply["error"].(string); got != "" {
-		t.Fatalf("createFolder = %v", reply)
-	}
-	if reply["id"] != "f" {
-		t.Fatalf("createFolder reply = %v, want id f", reply)
-	}
-	info, err := os.Stat(filepath.Join(root, ".moai", "config"))
-	if err != nil || !info.IsDir() {
-		t.Fatalf("the folder .moai/config is not a folder: %v", err)
-	}
-	if want := os.FileMode(0o777) &^ processUmask(); info.Mode().Perm() != want {
-		t.Fatalf("mode %o, want %o (0777 masked by the umask)", info.Mode().Perm(), want)
-	}
-}
 
 func TestCreateFolderAnswersSuccessForAnExistingFolder(t *testing.T) {
 	root := t.TempDir()

@@ -1,4 +1,9 @@
+//go:build unix
+
 package files_test
+
+// The member executable sets the POSIX mode 0755. Windows has no mode bits that make a file executable, and the meaning of the
+// member on Windows is S75-7.
 
 import (
 	"os"

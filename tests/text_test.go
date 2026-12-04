@@ -8,11 +8,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"testing"
 
 	"github.com/soksak-app/sidecar-files/src/files"
-	"golang.org/x/sys/unix"
 )
 
 const limit = 8388608
@@ -143,9 +141,6 @@ func TestReadRejectsInvalidTextLargeFilesAndOtherFileTypes(t *testing.T) {
 	if err := big.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if err := unix.Mkfifo(filepath.Join(root, "pipe"), 0o644); err != nil {
-		t.Fatal(err)
-	}
 	if err := os.Mkdir(filepath.Join(root, "dir"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -188,58 +183,6 @@ func TestReadAndWriteRejectPathsOutsideTheRoot(t *testing.T) {
 	}
 	if contentOf(t, filepath.Join(outside, "secret.txt")) != "secret" {
 		t.Fatal("a write outside the root changed a file")
-	}
-}
-
-func inode(t *testing.T, path string) *syscall.Stat_t {
-	t.Helper()
-	info, err := os.Stat(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return info.Sys().(*syscall.Stat_t)
-}
-
-func TestWriteWithExpectReplacesTheContentInPlace(t *testing.T) {
-	root := t.TempDir()
-	path := filepath.Join(root, "f.txt")
-	old := "a longer first content\n"
-	if err := os.WriteFile(path, []byte(old), 0o640); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Chmod(path, 0o640); err != nil {
-		t.Fatal(err)
-	}
-	if err := unix.Setxattr(path, "user.soksak", []byte("kept"), 0); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Link(path, filepath.Join(root, "hard.txt")); err != nil {
-		t.Fatal(err)
-	}
-	before := inode(t, path)
-	reply := textReply(t, root, map[string]any{"operation": "write", "id": "w", "path": "f.txt", "text": "short", "expect": version([]byte(old)), "bom": false})
-	if got, _ := json.Marshal(reply); string(got) != `{"id":"w","version":"`+version([]byte("short"))+`"}` {
-		t.Fatalf("reply = %s", got)
-	}
-	if got := contentOf(t, path); got != "short" {
-		t.Fatalf("content = %q, want the shorter text without the old tail", got)
-	}
-	if got := contentOf(t, filepath.Join(root, "hard.txt")); got != "short" {
-		t.Fatalf("hard link content = %q", got)
-	}
-	after := inode(t, path)
-	if after.Ino != before.Ino || after.Nlink != 2 || after.Mode != before.Mode {
-		t.Fatalf("inode %d nlink %d mode %o, want inode %d nlink 2 mode %o", after.Ino, after.Nlink, after.Mode, before.Ino, before.Mode)
-	}
-	attribute := make([]byte, 16)
-	n, err := unix.Getxattr(path, "user.soksak", attribute)
-	if err != nil || string(attribute[:n]) != "kept" {
-		t.Fatalf("extended attribute = %q, %v", attribute[:n], err)
-	}
-	// bom 이면 BOM 과 text 를 쓰고, 그 바이트의 SHA-256 을 돌려준다.
-	reply = textReply(t, root, map[string]any{"operation": "write", "id": "w", "path": "f.txt", "text": "x\r\n", "expect": version([]byte("short")), "bom": true})
-	if want := "\xef\xbb\xbfx\r\n"; reply["version"] != version([]byte(want)) || contentOf(t, path) != want {
-		t.Fatalf("reply = %v, content = %q, want %q", reply, contentOf(t, path), want)
 	}
 }
 

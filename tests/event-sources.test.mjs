@@ -4,15 +4,19 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import test, { after } from "node:test";
+import { fileURLToPath } from "node:url";
 
-const root = new URL("../", import.meta.url).pathname;
-const command = join(root, "node_modules/.bin/sok-check");
+// The path of the file URL is not a file path on Windows, and node_modules/.bin/sok-check is a shell script there, so the test runs
+// the program of the kit with node (S75-1).
+const root = fileURLToPath(new URL("../", import.meta.url));
+const command = createRequire(import.meta.url).resolve("@soksak/kit/check");
 
 /** Runs the guard on the repository at `repository` with this repository's declarations and returns its status and standard error. */
 function guard(repository) {
-  const result = spawnSync(command, ["events", "--config", "event-sources.json", "--catalog", "events.json", repository], { encoding: "utf8" });
+  const result = spawnSync(process.execPath, [command, "events", "--config", "event-sources.json", "--catalog", "events.json", repository], { encoding: "utf8" });
   return { status: result.status, stderr: result.stderr, stdout: result.stdout };
 }
 
