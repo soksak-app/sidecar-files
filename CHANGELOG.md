@@ -3,6 +3,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## Unreleased
+- S67-3: `src/platform/linux/unsupported.go` holds the Linux `SetProcessDisplayName`, which returns `not implemented on linux`, as `unsupported.go` of Windows holds its operations; `watch.go` holds the inotify watch only. The behavior is unchanged.
 - S67-2: The `test-linux` job of `ci.yml` runs `make test` on `ubuntu-26.04-arm` and `ubuntu-26.04`. The `pack` job of `release.yml` runs `make release` on `macos-15` for `darwin-arm64` and on `ubuntu-26.04` for `linux-x64`, requires the pack name of its platform and uploads the pack; the `release` job requires the head of `main` and the absence of the tag, downloads every pack and publishes them with the tag. Red: the two S67-2 cases of `tests/workflows.test.mjs` failed with `test-linux must run on the runner of its matrix` and `release.yml must have the job pack`. Green: the nine cases of the file pass, and on Linux x86_64 `make release` writes `soksak-sidecar-files-0.0.14-linux-x64.tgz`, whose static executable lists a folder and reports a file created in a watched folder.
 - S67-1: On Linux, `make build` and `make test` run Go with `CGO_ENABLED=0`, so the Linux executable links no C library. Red: `each go command of build and test runs without cgo on Linux (S67-1)` failed with `make build runs with cgo`. Green: it passes, and `make build` writes a statically linked x86-64 executable.
 - S63: Version 0.0.14 is released.
