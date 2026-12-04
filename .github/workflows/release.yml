@@ -47,8 +47,18 @@ jobs:
             platform: darwin-arm64
           - runner: ubuntu-26.04
             platform: linux-x64
+          - runner: windows-latest
+            platform: windows-x64
     runs-on: ${{ matrix.runner }}
+    # The commands are POSIX shell commands on every runner; on Windows bash is the shell of Git for Windows (S75-6).
+    defaults:
+      run:
+        shell: bash
     steps:
+      # The Git of the Windows runner converts line ends to CRLF on checkout, and the runner image has no GNU Make (S75-6).
+      - name: Keep the line ends of the repository
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
@@ -57,6 +67,9 @@ jobs:
         with:
           node-version-file: .node-version
       - uses: pnpm/action-setup@v4
+      - name: Install GNU Make
+        if: runner.os == 'Windows'
+        run: choco install make --no-progress
       - name: Install
         run: make install
       - name: Build and package
