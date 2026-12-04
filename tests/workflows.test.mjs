@@ -63,3 +63,49 @@ test("the native process identity is the packed release file of the core release
     `${base}/soksak-native-process-identity-darwin-0.0.25.tgz`);
 });
 
+
+// Returns the text of each job of a workflow by its name: the lines under `jobs:` after the line `  <name>:`.
+function jobs(text) {
+  const result = {};
+  let name;
+  for (const line of text.slice(text.indexOf("\njobs:\n") + "\njobs:\n".length).split("\n")) {
+    const header = line.match(/^ {2}([\w-]+):$/);
+    if (header) {
+      name = header[1];
+      result[name] = "";
+    } else if (name) {
+      result[name] += `${line}\n`;
+    }
+  }
+  return result;
+}
+
+// Core F1798-32 installs the starter bundle on Linux x64, which needs a linux-x64 release of this sidecar (S67-2).
+test("the Linux job of ci.yml runs make test on Linux arm64 and Linux x64 (S67-2)", { timeout: 1000 }, () => {
+  const linux = jobs(read(".github/workflows/ci.yml"))["test-linux"];
+  assert.ok(linux, "ci.yml must have the job test-linux");
+  assert.match(linux, /^ {4}runs-on: \$\{\{ matrix\.runner \}\}$/m, "test-linux must run on the runner of its matrix");
+  assert.deepEqual(linux.match(/^ {8}runner: \[(.*)\]$/m)?.[1].split(", "), ["ubuntu-26.04-arm", "ubuntu-26.04"]);
+  assert.match(linux, /^ {8}run: make test$/m, "test-linux must run make test");
+});
+
+test("release.yml packs darwin-arm64 and linux-x64 on their runners, and one job publishes every pack (S67-2)", { timeout: 1000 }, () => {
+  const { pack, release: publish } = jobs(release);
+  assert.ok(pack, "release.yml must have the job pack");
+  assert.match(pack, /^ {4}needs: gate$/m);
+  assert.match(pack, /^ {4}if: needs\.gate\.outputs\.release == 'true'$/m);
+  assert.match(pack, /^ {4}runs-on: \$\{\{ matrix\.runner \}\}$/m, "pack must run on the runner of its matrix");
+  assert.deepEqual([...pack.matchAll(/^ {10}- runner: (\S+)\n {12}platform: (\S+)$/gm)].map((match) => [match[1], match[2]]),
+    [["macos-15", "darwin-arm64"], ["ubuntu-26.04", "linux-x64"]]);
+  assert.match(pack, /^ {8}run: make release .*OUT=dist$/m, "pack must run make release with OUT=dist");
+  assert.match(pack, /soksak-sidecar-files-\$VERSION-\$\{\{ matrix\.platform \}\}\.tgz/, "pack must require the pack of its platform");
+  assert.match(pack, /uses: actions\/upload-artifact@v4\n {8}with:\n {10}name: release-\$\{\{ matrix\.platform \}\}\n {10}path: dist\/\*\n {10}if-no-files-found: error$/m);
+  assert.doesNotMatch(pack, /softprops|contents: write/, "pack must publish nothing");
+  assert.ok(publish, "release.yml must have the job release");
+  assert.match(publish, /^ {4}needs: \[gate, pack\]$/m);
+  assert.doesNotMatch(publish, /make release/, "release must publish the packs of the pack job");
+  assert.match(publish, /uses: actions\/download-artifact@v4\n {8}with:\n {10}pattern: release-\*\n {10}merge-multiple: true\n {10}path: dist$/m);
+  const head = publish.indexOf("git ls-remote origin refs/heads/main");
+  assert.ok(head >= 0 && head < publish.indexOf("softprops/action-gh-release"), "release must require the head of main before it publishes");
+  assert.match(publish, /^ {10}files: dist\/\*$/m);
+});

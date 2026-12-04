@@ -30,9 +30,13 @@ jobs:
         if: github.event_name == 'pull_request' || github.event.before != '0000000000000000000000000000000000000000'
         run: make check-push RANGE=${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}..{1}', github.event.before, github.sha) }}
 
-  # 디렉터리 감시는 Linux 에서 inotify 를 쓴다(docs/features.md S8). 같은 test 를 Linux runner 에서도 실행한다.
+  # The Linux platform watches with inotify (docs/features.md S8), and the release packs linux-x64 (S67-2), so the same test runs
+  # on Linux arm64 and Linux x64.
   test-linux:
-    runs-on: ubuntu-26.04-arm
+    strategy:
+      matrix:
+        runner: [ubuntu-26.04-arm, ubuntu-26.04]
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5

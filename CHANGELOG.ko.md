@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- S67-2: `ci.yml`의 `test-linux` job이 `ubuntu-26.04-arm`과 `ubuntu-26.04`에서 `make test`를 실행한다. `release.yml`의 `pack` job이 `darwin-arm64`용으로 `macos-15`에서, `linux-x64`용으로 `ubuntu-26.04`에서 `make release`를 실행하고, 자기 platform의 pack 이름을 요구하고 pack을 upload한다. `release` job은 `main`의 head와 tag의 부재를 요구하고, 모든 pack을 download해 tag로 게시한다. Red: `tests/workflows.test.mjs`의 S67-2 case 두 개가 `test-linux must run on the runner of its matrix`와 `release.yml must have the job pack`으로 실패했다. Green: 이 파일의 case 아홉 개가 통과하고, Linux x86_64에서 `make release`가 `soksak-sidecar-files-0.0.14-linux-x64.tgz`를 쓰며, 그 static 실행 파일이 폴더를 나열하고 감시하는 폴더에 만든 파일을 알린다.
 - S67-1: Linux에서 `make build`와 `make test`는 Go를 `CGO_ENABLED=0`으로 실행하므로 Linux 실행 파일은 C library를 링크하지 않는다. Red: `each go command of build and test runs without cgo on Linux (S67-1)`가 `make build runs with cgo`로 실패했다. Green: 이 test가 통과하고, `make build`가 static link된 x86-64 실행 파일을 쓴다.
 - S63: version 0.0.14가 릴리즈됐다.
 - S66: package.json의 repository 필드는 registry가 요구하는 https://github.com/soksak-app/sidecar-files 형식이다.
