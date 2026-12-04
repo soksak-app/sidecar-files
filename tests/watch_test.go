@@ -8,7 +8,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -120,9 +119,6 @@ func TestWatchRejectsPathsOutsideTheRoot(t *testing.T) {
 }
 
 func TestWatchReportsAChangedFileContent(t *testing.T) {
-	if runtime.GOOS != "darwin" && runtime.GOOS != "linux" {
-		t.Skipf("watching file content is not implemented on %s", runtime.GOOS)
-	}
 	root := t.TempDir()
 	path := filepath.Join(root, "notes.txt")
 	if err := os.WriteFile(path, []byte("one\n"), 0o644); err != nil {
@@ -141,6 +137,34 @@ func TestWatchReportsAChangedFileContent(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if event := s.next("change of notes.txt"); event.Body.Changed == nil || *event.Body.Changed != "notes.txt" || event.Body.Error != "" {
+		t.Fatalf("event = %+v, want changed notes.txt", *event.Body)
+	}
+}
+
+// A watch of a regular file reports the changes of that file only. Windows watches the folder of the file, so a write of another
+// file of the folder must not report the watched file.
+func TestWatchOfAFileIgnoresAnotherFileOfItsFolder(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "notes.txt"), []byte("one\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s := startSession(t)
+	s.send(root, map[string]any{"operation": "watch", "id": "w", "paths": []string{"notes.txt"}})
+	if reply := s.next("watch reply"); reply.Body.ID != "w" || reply.Body.Error != "" {
+		t.Fatalf("watch reply = %+v", *reply.Body)
+	}
+	if err := os.WriteFile(filepath.Join(root, "other.txt"), []byte("other\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case event := <-s.events:
+		t.Fatalf("event = %+v after a write of other.txt, want none", *event.Body)
+	case <-time.After(500 * time.Millisecond):
+	}
+	if err := os.WriteFile(filepath.Join(root, "notes.txt"), []byte("two\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if event := s.next("change of notes.txt"); event.Body.Changed == nil || *event.Body.Changed != "notes.txt" || event.Body.Error != "" {
