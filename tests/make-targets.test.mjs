@@ -17,7 +17,8 @@ function recipe(target, variables = []) {
   delete env.RANGE;
   const result = spawnSync("make", ["-n", "--no-print-directory", ...variables, target], { cwd: root, encoding: "utf8", timeout: 30000, env });
   assert.equal(result.status, 0, `make -n ${target} failed: ${result.stderr}`);
-  return result.stdout;
+  // GNU Make for Windows writes its output in text mode, which ends each line with CRLF; a recipe line holds no carriage return.
+  return result.stdout.replace(/\r\n/g, "\n");
 }
 
 // A published commit is kept, so CI checks the message and the checklist history of each commit since the previous release tag
