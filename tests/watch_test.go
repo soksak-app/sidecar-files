@@ -15,6 +15,7 @@ import (
 
 	"github.com/soksak-app/sidecar-files/src/events"
 	"github.com/soksak-app/sidecar-files/src/files"
+	"github.com/soksak-app/sidecar-files/src/platform"
 )
 
 // session 은 Serve 를 실행하고 요청 전송과 이벤트 수신을 제공한다.
@@ -228,5 +229,42 @@ func TestAWatchEventWriteFailureWhileIdleIsReturnedWhenInputCloses(t *testing.T)
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("serve did not return after the input closed")
+	}
+}
+
+// The policy watch stops the watch of its file from the change callback of the watch of its folder, so a stop called from a
+// change callback must return. A stop that waits for the routine that runs the callback never returns.
+func TestAWatchStopsFromItsOwnChangeCallback(t *testing.T) {
+	// The files package registers the implementation of the operating system.
+	_ = files.Serve
+	current, err := platform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := t.TempDir()
+	started := make(chan struct{})
+	stopped := make(chan error, 1)
+	var once sync.Once
+	var stop func() error
+	stop, err = current.Watch(root, func() {
+		<-started
+		once.Do(func() { stopped <- stop() })
+	}, func(failure error) {
+		t.Errorf("the watch failed: %v", failure)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	close(started)
+	if err := os.WriteFile(filepath.Join(root, "new.txt"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-stopped:
+		if err != nil {
+			t.Fatalf("stop from the change callback = %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("a stop called from the change callback did not return within 5 seconds")
 	}
 }
