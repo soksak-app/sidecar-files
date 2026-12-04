@@ -101,3 +101,18 @@ test("each go command of build and test runs without cgo on Linux (S67-1)", {
     }
   }
 });
+
+// GNU Make for Windows runs recipes with cmd.exe unless SHELL names a shell, and Windows starts only a file whose name ends with an
+// executable extension, so on Windows make build runs under sh and writes build/sok-files.exe (S75-5).
+test("make build writes build/sok-files.exe under sh on Windows (S75-5)", {
+  skip: process.platform !== "win32",
+  timeout: 30000,
+}, () => {
+  const build = recipe("build").trim().split("\n");
+  assert.equal(build.length, 1, `make build runs ${JSON.stringify(build)}`);
+  assert.match(build[0], /^node scripts\/check-link\.mjs go build .*-o build\/sok-files\.exe \.\/src$/);
+  const shell = spawnSync("make", ["--no-print-directory", "--eval", "print-shell: ; @echo $(SHELL)", "print-shell"], { cwd: root, encoding: "utf8", timeout: 30000 });
+  assert.equal(shell.status, 0, shell.stderr);
+  // GNU Make for Windows replaces SHELL with the path of the sh that it found.
+  assert.match(shell.stdout.trim(), /(?:^|[\\/])sh(?:\.exe)?$/i, "the Makefile must run its recipes with sh on Windows");
+});

@@ -114,3 +114,17 @@ test("release.yml packs darwin-arm64 and linux-x64 on their runners, and one job
   assert.ok(head >= 0 && head < publish.indexOf("softprops/action-gh-release"), "release must require the head of main before it publishes");
   assert.match(publish, /^ {10}files: dist\/\*$/m);
 });
+
+// The Windows platform watches and reads the clock (S75-2, S75-3), so CI runs make test on Windows x64; the runner image has no GNU
+// Make, and its Git writes CRLF line ends on checkout unless it is set not to (S75-5).
+test("the Windows job of ci.yml runs make test on Windows x64 with GNU Make, bash and the line ends of the repository (S75-5)", { timeout: 1000 }, () => {
+  const windows = jobs(read(".github/workflows/ci.yml"))["test-windows"];
+  assert.ok(windows, "ci.yml must have the job test-windows");
+  assert.match(windows, /^ {4}runs-on: windows-latest$/m);
+  assert.match(windows, /^ {4}defaults:\n {6}run:\n {8}shell: bash$/m, "test-windows must run its commands with bash");
+  const lineEnds = windows.indexOf("run: git config --global core.autocrlf false");
+  assert.ok(lineEnds >= 0 && lineEnds < windows.indexOf("uses: actions/checkout@v4"), "test-windows must keep LF line ends before the checkout");
+  const make = windows.indexOf("run: choco install make --no-progress");
+  assert.ok(make >= 0 && make < windows.indexOf("run: make install"), "test-windows must install GNU Make before make install");
+  assert.match(windows, /^ {8}run: make test$/m, "test-windows must run make test");
+});
