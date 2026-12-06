@@ -1,6 +1,6 @@
 {
   "name": "@soksak/sidecar-files",
-  "version": "0.0.15",
+  "version": "0.0.16",
   "private": true,
   "description": "Files sidecar: lists, watches, and snapshots project file trees over line-delimited JSON.",
   "license": "MIT",

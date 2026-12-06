@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- S74: version이 0.0.16이므로 release run이 S70을 게시한다. sidecar는 `SIGTERM`과 입력의 끝에서 같은 정리 하나로 끝나며, 그 정리는 `sidecar.files.exit`를 저장하고 모든 watch를 끝내고 event 파일을 flush한다. S69와 S71은 release와 그 검사가 시작하는 방법만 바꾼다.
 - S69: main push는 검사만 실행한다. 사람이 `gh workflow run release.yml -R soksak-app/sidecar-files --ref main`으로 release를 시작한다.
 - S68: version 0.0.15가 `darwin-arm64`와 `linux-x64` pack으로 릴리즈됐다. 그 release run은 Linux x64에서 S67-2의 첫 CI run이며 통과했다.
 - S67-3: Windows의 `unsupported.go`가 그 operation을 담듯이 `src/platform/linux/unsupported.go`가 `not implemented on linux`를 돌려주는 Linux `SetProcessDisplayName`을 담고, `watch.go`는 inotify watch만 담는다. 동작은 바뀌지 않는다.

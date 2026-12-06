@@ -3,6 +3,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## Unreleased
+- S74: The version is 0.0.16, so the release run publishes S70: the sidecar ends through one cleanup on `SIGTERM` and on the end of its input, which stores `sidecar.files.exit`, ends every watch and flushes the event file. S69 and S71 change only how a release and its checks start.
 - S69: A push to main runs only the checks; a person starts a release with `gh workflow run release.yml -R soksak-app/sidecar-files --ref main`.
 - S68: Version 0.0.15 is released with the `darwin-arm64` and `linux-x64` packs; its release run is the first CI run of S67-2 on Linux x64, and it passed.
 - S67-3: `src/platform/linux/unsupported.go` holds the Linux `SetProcessDisplayName`, which returns `not implemented on linux`, as `unsupported.go` of Windows holds its operations; `watch.go` holds the inotify watch only. The behavior is unchanged.
