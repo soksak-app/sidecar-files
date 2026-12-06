@@ -3,6 +3,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## Unreleased
+- S69: A push to main runs only the checks; a person starts a release with `gh workflow run release.yml -R soksak-app/sidecar-files --ref main`.
 - S68: Version 0.0.15 is released with the `darwin-arm64` and `linux-x64` packs; its release run is the first CI run of S67-2 on Linux x64, and it passed.
 - S67-3: `src/platform/linux/unsupported.go` holds the Linux `SetProcessDisplayName`, which returns `not implemented on linux`, as `unsupported.go` of Windows holds its operations; `watch.go` holds the inotify watch only. The behavior is unchanged.
 - S67-2: The `test-linux` job of `ci.yml` runs `make test` on `ubuntu-26.04-arm` and `ubuntu-26.04`. The `pack` job of `release.yml` runs `make release` on `macos-15` for `darwin-arm64` and on `ubuntu-26.04` for `linux-x64`, requires the pack name of its platform and uploads the pack; the `release` job requires the head of `main` and the absence of the tag, downloads every pack and publishes them with the tag. Red: the two S67-2 cases of `tests/workflows.test.mjs` failed with `test-linux must run on the runner of its matrix` and `release.yml must have the job pack`. Green: the nine cases of the file pass, and on Linux x86_64 `make release` writes `soksak-sidecar-files-0.0.14-linux-x64.tgz`, whose static executable lists a folder and reports a file created in a watched folder.

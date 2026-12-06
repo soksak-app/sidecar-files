@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- S69: main push는 검사만 실행한다. 사람이 `gh workflow run release.yml -R soksak-app/sidecar-files --ref main`으로 release를 시작한다.
 - S68: version 0.0.15가 `darwin-arm64`와 `linux-x64` pack으로 릴리즈됐다. 그 release run은 Linux x64에서 S67-2의 첫 CI run이며 통과했다.
 - S67-3: Windows의 `unsupported.go`가 그 operation을 담듯이 `src/platform/linux/unsupported.go`가 `not implemented on linux`를 돌려주는 Linux `SetProcessDisplayName`을 담고, `watch.go`는 inotify watch만 담는다. 동작은 바뀌지 않는다.
 - S67-2: `ci.yml`의 `test-linux` job이 `ubuntu-26.04-arm`과 `ubuntu-26.04`에서 `make test`를 실행한다. `release.yml`의 `pack` job이 `darwin-arm64`용으로 `macos-15`에서, `linux-x64`용으로 `ubuntu-26.04`에서 `make release`를 실행하고, 자기 platform의 pack 이름을 요구하고 pack을 upload한다. `release` job은 `main`의 head와 tag의 부재를 요구하고, 모든 pack을 download해 tag로 게시한다. Red: `tests/workflows.test.mjs`의 S67-2 case 두 개가 `test-linux must run on the runner of its matrix`와 `release.yml must have the job pack`으로 실패했다. Green: 이 파일의 case 아홉 개가 통과하고, Linux x86_64에서 `make release`가 `soksak-sidecar-files-0.0.14-linux-x64.tgz`를 쓰며, 그 static 실행 파일이 폴더를 나열하고 감시하는 폴더에 만든 파일을 알린다.

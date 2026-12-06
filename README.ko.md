@@ -12,3 +12,7 @@ make install-hooks                # clone 후 한 번: commit 때 commit message
 ```
 
 Checklist는 [docs/features.md](docs/features.md)다.
+
+## Release
+
+`main` push와 pull request는 `.github/workflows/ci.yml`의 검사를 실행하고, push는 아무것도 release하지 않는다. 사람이 로컬에서 확인한 뒤 `gh workflow run release.yml -R soksak-app/sidecar-files --ref main`으로 release를 시작한다. 그 run은 같은 검사를 실행하고, kit의 release gate는 원격에 tag가 없을 때만 `package.json`이 선언한 version을 release한다.
