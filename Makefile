@@ -1,5 +1,5 @@
 # files sidecar repository 의 test, build, release(docs/features.md). release 는 npm pack 으로 sidecar 폴더를 쓴다.
-.PHONY: install test build release check-push install-hooks
+.PHONY: install test build release check-range install-hooks
 
 GO_FLAGS ?=
 # The platform key of the release (core docs/spec/installation.md#sidecar-release).
@@ -51,12 +51,13 @@ release: build
 	@# npm pack keeps the execute bit of the executable, which pnpm pack drops.
 	file="$$(npm pack --silent --pack-destination $(OUT))" && mv "$(OUT)/$$file" "$(OUT)/$${file%.tgz}-$(PLATFORM).tgz"
 
-# The checks that a push needs: the commit messages and the checklist history of the pushed range, because a published
-# commit is kept; CI runs the tests and the other checks on the pushed commits.
-# RANGE holds the commits of the pushed refs; the pre-push hook sets it, and it defaults to origin/main..HEAD.
-check-push:
-	pnpm exec sok-check commits "$(or $(RANGE),origin/main..HEAD)"
-	pnpm exec sok-check docs --range "$(or $(RANGE),origin/main..HEAD)"
+# The commit messages and the checklist history of RANGE, because a published commit is kept.
+# CI runs it on the commits since the previous release tag (core docs/spec/installation.md#release-checks).
+# Example: make check-range RANGE=origin/main..HEAD
+check-range:
+	@test -n "$(RANGE)" || { echo "make check-range RANGE=<revision range>" >&2; exit 2; }
+	pnpm exec sok-check commits "$(RANGE)"
+	pnpm exec sok-check docs --range "$(RANGE)"
 
 # Sets this repository to use .githooks, which checks commit messages and records at commit time.
 install-hooks:

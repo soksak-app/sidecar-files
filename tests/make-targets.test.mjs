@@ -1,38 +1,46 @@
-// The check-push target runs the checks that a push needs, and the pre-push hook runs check-push on the pushed range (S38).
+// make check-range checks the commit messages and the checklist history of a range, and no git hook runs at a push (S71).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 // Prints the recipe of a target without running it; the recipe lines name every command the target runs.
-// MAKEFLAGS and RANGE come from an outer make (the pre-push hook passes RANGE), so they are removed to print the default range.
+// MAKEFLAGS and RANGE may come from an outer make, so they are removed.
 // A make run inside another make prints its directory, so the recipe is printed without it.
-function recipe(target) {
+function recipe(target, variables = []) {
   const env = { ...process.env };
   delete env.MAKEFLAGS;
   delete env.RANGE;
-  const result = spawnSync("make", ["-n", "--no-print-directory", target], { cwd: root, encoding: "utf8", timeout: 30000, env });
+  const result = spawnSync("make", ["-n", "--no-print-directory", ...variables, target], { cwd: root, encoding: "utf8", timeout: 30000, env });
   assert.equal(result.status, 0, `make -n ${target} failed: ${result.stderr}`);
   return result.stdout;
 }
 
-// A published commit is kept, so the push checks its message and the checklist history it records; CI runs the tests on
-// the pushed commits.
-test("make check-push runs the commit message check and the checklist history check of the pushed range (S53)", { timeout: 30000 }, () => {
-  const commands = recipe("check-push");
-  assert.deepEqual(commands.trim().split("\n"), [
-    'pnpm exec sok-check commits "origin/main..HEAD"',
-    'pnpm exec sok-check docs --range "origin/main..HEAD"',
+// A published commit is kept, so CI checks the message and the checklist history of each commit since the previous release tag
+// (core docs/spec/installation.md#release-checks); make test runs the format check.
+test("make check-range runs the commit message check and the checklist history check of RANGE (S53, S71)", { timeout: 30000 }, () => {
+  const commands = recipe("check-range", ["RANGE=v0.0.1..HEAD"]).trim().split("\n").filter((line) => !line.startsWith("test -n "));
+  assert.deepEqual(commands, [
+    'pnpm exec sok-check commits "v0.0.1..HEAD"',
+    'pnpm exec sok-check docs --range "v0.0.1..HEAD"',
   ]);
 });
 
-test("the pre-push hook runs make check-push on the pushed range (S38)", { timeout: 30000 }, () => {
-  const hook = readFileSync(path.join(root, ".githooks", "pre-push"), "utf8");
-  assert.match(hook, /make -C "\$root" check-push RANGE="\$base\.\.\$local_sha"/);
+test("make check-range without RANGE names its usage and fails (S71)", { timeout: 30000 }, () => {
+  const env = { ...process.env };
+  delete env.MAKEFLAGS;
+  delete env.RANGE;
+  const result = spawnSync("make", ["-s", "--no-print-directory", "check-range"], { cwd: root, encoding: "utf8", timeout: 25000, env });
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /^make check-range RANGE=<revision range>\n/);
+});
+
+test("no git hook runs at a push (S71)", { timeout: 30000 }, () => {
+  assert.equal(existsSync(path.join(root, ".githooks", "pre-push")), false, "a pre-push hook runs checks at a push");
 });
 
 // The installation stage is make install (core docs/spec/plugins.md#repositories); the build and the tests consume what it installed.

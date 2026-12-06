@@ -2,12 +2,12 @@ name: ci
 # build-machine: skip build reason=the release workflow builds the sidecar; make test builds what the tests run
 # build-machine: skip smoke reason=the sidecar has no application to start; its protocol tests run the binary
 
-# A push to main and a pull request run the checks; release.yml calls this workflow when a person starts a release.
+# The checks run only on a clear intent: release.yml calls this workflow when a person starts a release, and a person can start it
+# by hand. A push or a pull request starts nothing. A run checks the commits since the previous release tag
+# (core docs/spec/installation.md#release-checks).
 on:
-  push:
-    branches: [main]
   workflow_call:
-  pull_request:
+  workflow_dispatch:
 
 jobs:
   test:
@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # The commit message check reads every commit of the pushed range.
+          # The range check reads the commits since the previous release tag, which git describe finds among the fetched tags.
           fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
@@ -28,9 +28,8 @@ jobs:
         run: make install
       - name: Test
         run: make test
-      - name: Pushed range
-        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000')
-        run: make check-push RANGE=${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}..{1}', github.event.before, github.sha) }}
+      - name: Commits since the previous release
+        run: make check-range RANGE="$(git describe --tags --abbrev=0)..HEAD"
 
   # The Linux platform watches with inotify (docs/features.md S8), and the release packs linux-x64 (S67-2), so the same test runs
   # on Linux arm64 and Linux x64.
