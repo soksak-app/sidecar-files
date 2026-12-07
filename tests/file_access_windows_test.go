@@ -9,6 +9,7 @@ package files_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"golang.org/x/sys/windows"
@@ -22,6 +23,18 @@ func accessList(t *testing.T, path string) string {
 		t.Fatalf("access list of %s: %v", path, err)
 	}
 	return descriptor.String()
+}
+
+// withoutAutoInherited removes the flags AI and AR from the control of an access list in the security descriptor string form.
+// Windows sets AI on the access list that it writes and propagates, and the flag states how the list was made, not which access
+// it gives; the contract states the protection and the entries of a list.
+func withoutAutoInherited(list string) string {
+	control, entries, found := strings.Cut(strings.TrimPrefix(list, "D:"), "(")
+	if !strings.HasPrefix(list, "D:") || !found {
+		return list
+	}
+	control = strings.NewReplacer("AI", "", "AR", "").Replace(control)
+	return "D:" + control + "(" + entries
 }
 
 // executableAccess is the access list of the mode 0755 for the owner of path, in the form that accessList returns.
@@ -39,7 +52,7 @@ func executableAccess(t *testing.T, path string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return want.String()
+	return withoutAutoInherited(want.String())
 }
 
 // wantWritable requires that path is not read-only: Go reports a read-only file with the mode 0444 on Windows.
@@ -151,7 +164,7 @@ func TestWindowsWriteExecutableGivesTheAccessListOfTheMode0755(t *testing.T) {
 		t.Fatalf("new file: reply = %v", reply)
 	}
 	made := filepath.Join(root, "run.cmd")
-	if got, want := accessList(t, made), executableAccess(t, made); got != want {
+	if got, want := withoutAutoInherited(accessList(t, made)), executableAccess(t, made); got != want {
 		t.Fatalf("new file: access list %s, want %s", got, want)
 	}
 	path := filepath.Join(root, "old.cmd")
@@ -163,7 +176,7 @@ func TestWindowsWriteExecutableGivesTheAccessListOfTheMode0755(t *testing.T) {
 	if reply["version"] != version([]byte("new")) {
 		t.Fatalf("existing file: reply = %v", reply)
 	}
-	if got, want := accessList(t, path), executableAccess(t, path); got != want {
+	if got, want := withoutAutoInherited(accessList(t, path)), executableAccess(t, path); got != want {
 		t.Fatalf("existing file: access list %s, want %s", got, want)
 	}
 	if got := contentOf(t, path); got != "new" {
