@@ -17,6 +17,8 @@ import (
 	"sync/atomic"
 	"time"
 	"unicode/utf8"
+
+	"github.com/soksak-app/sidecar-files/src/platform"
 )
 
 // Schema is the schema number of the lines that this writer writes, which is the number of the core event contract: a reader
@@ -542,11 +544,11 @@ func (l *Log) rotateFiles(path string, file *os.File) (*os.File, string, error) 
 		return nil, "", fmt.Errorf("rotation could not remove %s: %v", generation(l.options.Generations), err)
 	}
 	for n := l.options.Generations - 1; n >= 1; n-- {
-		if err := os.Rename(generation(n), generation(n+1)); err != nil && !os.IsNotExist(err) {
+		if err := platform.Rename(generation(n), generation(n+1)); err != nil && !os.IsNotExist(err) {
 			return nil, "", fmt.Errorf("rotation could not move %s: %v", generation(n), err)
 		}
 	}
-	if err := os.Rename(path, generation(1)); err != nil {
+	if err := platform.Rename(path, generation(1)); err != nil {
 		return nil, "", fmt.Errorf("rotation could not move %s: %v", path, err)
 	}
 	// The new file is opened before the old one is closed, so a failure leaves the writer with a file to write.

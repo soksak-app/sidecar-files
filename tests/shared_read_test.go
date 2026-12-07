@@ -72,7 +72,7 @@ func TestAFileHeldByTheSharedOpenCanBeReplacedByARename(t *testing.T) {
 	if err := os.WriteFile(next, []byte("after"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Rename(next, path); err != nil {
+	if err := platform.Rename(next, path); err != nil {
 		t.Fatalf("a rename over the file held by the shared open failed: %v", err)
 	}
 	if text, err := platform.ReadFile(path); err != nil || string(text) != "after" {
