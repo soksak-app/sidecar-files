@@ -53,8 +53,8 @@ jobs:
         run: make test
 
   # The Windows platform watches with ReadDirectoryChangesW and reads QueryUnbiasedInterruptTimePrecise (docs/features.md S75-2 and
-  # S75-3), and the release packs windows-x64 (S75-6), so the same test runs on Windows x64. The runner image has no GNU Make, and
-  # the recipes run with the sh of Git for Windows; .gitattributes keeps the LF line ends on checkout (S75-5).
+  # S75-3), and the release packs windows-x64 (S75-6), so the same test runs on Windows x64. The runner image has no GNU Make; the
+  # recipes need no POSIX shell, and .gitattributes keeps the LF line ends on checkout (S75-5).
   test-windows:
     runs-on: windows-latest
     defaults:

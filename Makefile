@@ -3,17 +3,19 @@
 
 GO_FLAGS ?=
 
+# The recipes and the $(shell) calls that run on Windows run with cmd.exe as well as with sh: GNU Make for Windows runs them with
+# sh when it finds sh in PATH and otherwise with cmd.exe or as a program, and the most ordinary Windows has no sh (S75-5). So they
+# use no syntax of a POSIX shell, quote with double quotes, and run the tools through node and pnpm.
 ifeq ($(OS),Windows_NT)
-# GNU Make for Windows runs a recipe with cmd.exe unless SHELL names a shell, and the recipes and the $(shell) calls of this file
-# are POSIX shell commands, so it runs them with the sh of Git for Windows (S75-5).
-SHELL := sh
 # Windows starts only a file whose name ends with an executable extension, so the executable is build/sok-files.exe (S75-5).
 EXE := .exe
+else
+SYSTEM := $(shell uname -s)
 endif
 # The platform key of the release (core docs/spec/installation.md#sidecar-release).
-PLATFORM := $(shell node -p '(process.platform === "win32" ? "windows" : process.platform) + "-" + process.arch')
+PLATFORM := $(shell node -p "(process.platform === 'win32' ? 'windows' : process.platform) + '-' + process.arch")
 
-ifeq ($(shell uname -s),Darwin)
+ifeq ($(SYSTEM),Darwin)
 # The oldest macOS that the sidecar runs on, the value of core (core Makefile MACOS_MINIMUM). cgo compiles every C object for it
 # and the host linker links the executable for it; a test that starts go reads both values from its environment (S57).
 MACOS_MINIMUM = 14.4
@@ -27,7 +29,7 @@ test: check-process-identity
 build: check-process-identity
 endif
 
-ifeq ($(shell uname -s),Linux)
+ifeq ($(SYSTEM),Linux)
 # No Linux source uses cgo, so Go builds the Linux executable without cgo and it links no C library; a test that starts go reads
 # the value from its environment (S67-1).
 LINUX_ENV = CGO_ENABLED=0
@@ -45,25 +47,24 @@ install:
 test:
 	$(GO) test ./...
 	$(MACOS_ENV) $(LINUX_ENV) node --test tests/
-	node_modules/.bin/sok-check events --config event-sources.json --catalog events.json
-	node_modules/.bin/sok-check docs
-	node_modules/.bin/sok-check commands
+	pnpm exec sok-check events --config event-sources.json --catalog events.json
+	pnpm exec sok-check docs
+	pnpm exec sok-check commands
 
 # sidecar.json 이 가리키는 build/sok-files 를 쓴다. Windows 에서는 build/sok-files.exe 다.
 build:
 	$(GO) build $(GO_FLAGS) -o build/sok-files$(EXE) ./src
 
+# scripts/pack.mjs writes the npm pack file into OUT and names it with the platform key.
 release: build
-	@test -n "$(OUT)" || { echo "make release OUT=<folder>" >&2; exit 2; }
-	@mkdir -p $(OUT)
-	@# npm pack keeps the execute bit of the executable, which pnpm pack drops.
-	file="$$(npm pack --silent --pack-destination $(OUT))" && mv "$(OUT)/$$file" "$(OUT)/$${file%.tgz}-$(PLATFORM).tgz"
+	$(if $(OUT),,@node -e "process.stderr.write('make release OUT=<folder>\n'); process.exit(2)")
+	node scripts/pack.mjs "$(OUT)" "$(PLATFORM)"
 
 # The commit messages and the checklist history of RANGE, because a published commit is kept.
 # CI runs it on the commits since the previous release tag (core docs/spec/installation.md#release-checks).
 # Example: make check-range RANGE=origin/main..HEAD
 check-range:
-	@test -n "$(RANGE)" || { echo "make check-range RANGE=<revision range>" >&2; exit 2; }
+	$(if $(RANGE),,@node -e "process.stderr.write('make check-range RANGE=<revision range>\n'); process.exit(2)")
 	pnpm exec sok-check commits "$(RANGE)"
 	pnpm exec sok-check docs --range "$(RANGE)"
 
