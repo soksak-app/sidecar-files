@@ -169,7 +169,7 @@ func TestTreeOperationsReturnFreshDataAndKeepStatePerRoute(t *testing.T) {
 func TestTreeRestartAndClosedSessionResetExpansionAndSelection(t *testing.T) {
 	const route = "plugin:files:project-a:@soksak/sidecar-files"
 	root := makeGitRoot(t)
-	closed := `{"surface":"` + route + `","root":"` + root + `","closed":true}`
+	closed := closedLine(t, route, root)
 	first := serveTree(t,
 		treeRequest(t, route, root, "snapshot", "s1", nil, nil),
 		treeRequest(t, route, root, "expand", "e1", map[string]any{"generation": 1, "path": "src"}, nil),
@@ -299,19 +299,17 @@ func TestExpandedDirectoryListFailureIsReturnedInErrorReply(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(src, "a.go"), []byte("a\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = os.Chmod(src, 0o755) })
+	var refused string
 	events := serveSteps(t,
 		func() string { return treeRequest(t, route, root, "snapshot", "s1", nil, []string{"cid-1"}) },
 		func() string {
 			// The directory stays listed in its parent but its own listing fails, which is the failure to report.
-			if err := os.Chmod(src, 0o000); err != nil {
-				t.Fatal(err)
-			}
+			refused = denyListing(t, src)
 			return treeRequest(t, route, root, "expand", "e1", map[string]any{"generation": 1, "path": "src"}, []string{"cid-2"})
 		},
 	)
 	reply := replyTo(t, events, "e1")
-	if body := reply["body"].(map[string]any); !strings.Contains(fmt.Sprint(body["error"]), "permission denied") {
+	if body := reply["body"].(map[string]any); !strings.Contains(fmt.Sprint(body["error"]), refused) {
 		t.Fatalf("expand reply = %#v, want the listing failure", reply)
 	}
 	if fmt.Sprint(reply["cids"]) != "[cid-2]" {

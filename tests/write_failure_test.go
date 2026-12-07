@@ -56,6 +56,15 @@ func (file *failingWriteFile) Close() error {
 	return errors.Join(file.file.Close(), file.closeErr)
 }
 
+// wantClosed requires that file is closed. Stat of a closed file fails with os.ErrClosed; on Windows it asks GetFileType of
+// the closed handle, which fails with ERROR_INVALID_HANDLE (closedHandle). Any other answer, a success included, is an open file.
+func wantClosed(t *testing.T, file *os.File, after string) {
+	t.Helper()
+	if _, err := file.Stat(); !errors.Is(err, os.ErrClosed) && !closedHandle(err) {
+		t.Fatalf("file remained open after %s: %v", after, err)
+	}
+}
+
 // writeFailureCase bounds each file-operation case independently, including its cleanup.
 func writeFailureCase(t *testing.T) {
 	t.Helper()
@@ -129,9 +138,7 @@ func TestWriteOpenedFileFailures(t *testing.T) {
 			if got := contentOf(t, path); got != each.wantContent {
 				t.Fatalf("content = %q, want %q", got, each.wantContent)
 			}
-			if _, err := file.file.Stat(); !errors.Is(err, os.ErrClosed) {
-				t.Fatalf("file remained open after failure: %v", err)
-			}
+			wantClosed(t, file.file, "failure")
 		})
 	}
 }
@@ -152,9 +159,7 @@ func TestWriteOpenedFileCompletesBeforeReturningAVersion(t *testing.T) {
 			if got := contentOf(t, path); got != content {
 				t.Fatalf("content = %q, want %q", got, content)
 			}
-			if _, err := file.file.Stat(); !errors.Is(err, os.ErrClosed) {
-				t.Fatalf("file remained open after success: %v", err)
-			}
+			wantClosed(t, file.file, "success")
 		})
 	}
 }

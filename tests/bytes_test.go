@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -52,7 +53,8 @@ func TestWriteBytesWritesInPlaceWithTheVersionItRead(t *testing.T) {
 	if written, _ := os.ReadFile(path); !bytes.Equal(written, second) {
 		t.Fatalf("file holds %q", written)
 	}
-	if info, _ := os.Stat(path); info.Mode().Perm() != 0o640 {
+	// Windows keeps no mode bits; the access list that an in-place write keeps is a case of file_access_windows_test.go.
+	if info, _ := os.Stat(path); runtime.GOOS != "windows" && info.Mode().Perm() != 0o640 {
 		t.Fatalf("mode %v", info.Mode().Perm())
 	}
 	wantError(t, textReply(t, root, map[string]any{"operation": "writeBytes", "id": "c", "path": "doc.hwpx", "data": data, "expect": version(first)}),

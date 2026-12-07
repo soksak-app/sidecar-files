@@ -3,6 +3,7 @@ package files_test
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -29,6 +30,17 @@ func serve(t *testing.T, lines ...string) []files.Event {
 		events = append(events, event)
 	}
 	return events
+}
+
+// closedLine is the close message of a surface. The root is encoded as a JSON string, so the backslashes of a Windows path are
+// escaped.
+func closedLine(t *testing.T, surface, root string) string {
+	t.Helper()
+	line, err := json.Marshal(map[string]any{"surface": surface, "root": root, "closed": true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(line)
 }
 
 func request(t *testing.T, root, id, path string) string {
@@ -125,7 +137,14 @@ func TestListRejectsPathsOutsideTheRootAndReportsFailuresWithTheRequestID(t *tes
 	if err := os.Symlink(outside, filepath.Join(root, "link")); err != nil {
 		t.Fatal(err)
 	}
-	cases := map[string]string{"..": "leaves the root", "/etc": "must be relative", "link": "leaves the root", "missing": "no such file"}
+	// The text of a missing file is the text of the system: "no such file or directory" on POSIX, "The system cannot find the
+	// file specified." on Windows.
+	_, missing := os.Lstat(filepath.Join(root, "missing"))
+	var lookup *os.PathError
+	if !errors.As(missing, &lookup) {
+		t.Fatalf("the lookup of a missing file gave %v", missing)
+	}
+	cases := map[string]string{"..": "leaves the root", "/etc": "must be relative", "link": "leaves the root", "missing": lookup.Err.Error()}
 	for path, message := range cases {
 		events := serve(t, request(t, root, "r", path))
 		if len(events) != 1 || events[0].Body.ID != "r" || !strings.Contains(events[0].Body.Error, message) {
@@ -141,7 +160,7 @@ func TestListRejectsPathsOutsideTheRootAndReportsFailuresWithTheRequestID(t *tes
 func TestClosedIsAnsweredAfterItsWatchesEnd(t *testing.T) {
 	root := t.TempDir()
 	var out bytes.Buffer
-	input := request(t, root, "r1", ".") + "\n" + `{"surface":"state:files:p1","root":"` + root + `","closed":true}` + "\n"
+	input := request(t, root, "r1", ".") + "\n" + closedLine(t, "state:files:p1", root) + "\n"
 	if err := files.Serve(strings.NewReader(input), &out, nil); err != nil {
 		t.Fatalf("serve: %v", err)
 	}

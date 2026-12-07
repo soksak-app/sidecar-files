@@ -795,22 +795,6 @@ func TestAnErrorEventIsWrittenWithoutWaitingForTheBatchInterval(t *testing.T) {
 	}
 }
 
-// contract: log.writer.files-are-private
-func TestTheFileAndTheFolderArePrivate(t *testing.T) {
-	log := startLog(t, nil)
-	info, err := os.Stat(log.Path())
-	if err != nil {
-		t.Fatal(err)
-	}
-	folder, err := os.Stat(filepath.Dir(log.Path()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if info.Mode().Perm() != 0o600 || folder.Mode().Perm() != 0o700 {
-		t.Fatalf("file %v, folder %v", info.Mode().Perm(), folder.Mode().Perm())
-	}
-}
-
 // contract: log.writer.flush-at-exit
 func TestCloseWritesWhatIsQueued(t *testing.T) {
 	log := startLog(t, func(options *events.Options) { options.BatchInterval = time.Hour })

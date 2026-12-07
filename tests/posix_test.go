@@ -100,3 +100,33 @@ func TestWriteWithExpectReplacesTheContentInPlace(t *testing.T) {
 		t.Fatalf("reply = %v, content = %q, want %q", reply, contentOf(t, path), want)
 	}
 }
+
+// contract: log.writer.files-are-private
+func TestTheFileAndTheFolderArePrivate(t *testing.T) {
+	log := startLog(t, nil)
+	info, err := os.Stat(log.Path())
+	if err != nil {
+		t.Fatal(err)
+	}
+	folder, err := os.Stat(filepath.Dir(log.Path()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o600 || folder.Mode().Perm() != 0o700 {
+		t.Fatalf("file %v, folder %v", info.Mode().Perm(), folder.Mode().Perm())
+	}
+}
+
+// denyListing takes the read and search access of dir away and returns the text of the failure of its listing; the cleanup
+// gives the access back, so the folder can be removed.
+func denyListing(t *testing.T, dir string) string {
+	t.Helper()
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
+	if err := os.Chmod(dir, 0o000); err != nil {
+		t.Fatal(err)
+	}
+	return "permission denied"
+}
+
+// closedHandle reports whether err is the failure of an operation on a closed handle other than os.ErrClosed; POSIX has none.
+func closedHandle(err error) bool { return false }
