@@ -15,7 +15,6 @@ import (
 	"runtime/debug"
 	"sync"
 	"sync/atomic"
-	"syscall"
 	"time"
 	"unicode/utf8"
 )
@@ -188,11 +187,7 @@ func Start(options Options) (*Log, error) {
 	if options.QueueEvents < 1 || options.QueueBytes < 1 || options.BatchInterval <= 0 || options.RotateBytes < 1 || options.Generations < 1 {
 		return nil, fmt.Errorf("event log options need positive bounds, found %+v", options)
 	}
-	if err := os.MkdirAll(options.Directory, 0o700); err != nil {
-		return nil, err
-	}
-	// A folder that existed before keeps its mode; the log folder of the contract is private.
-	if err := os.Chmod(options.Directory, 0o700); err != nil {
+	if err := makePrivateFolder(options.Directory); err != nil {
 		return nil, err
 	}
 	boot := fmt.Sprintf("%d-%d", time.Now().Unix(), os.Getpid())
@@ -229,11 +224,6 @@ func Start(options Options) (*Log, error) {
 		log.run(file, open)
 	}()
 	return log, nil
-}
-
-// openFile opens the event file for appending, close-on-exec, with mode 0600.
-func openFile(path string, extra int) (*os.File, error) {
-	return os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY|syscall.O_CLOEXEC|extra, 0o600)
 }
 
 // Path is the main file of this run (error, warn and info).
