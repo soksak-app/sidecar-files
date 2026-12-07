@@ -3,6 +3,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## Unreleased
+- S76: The version is 0.0.17, so the release run publishes S75, the Windows x64 build, with the `darwin-arm64`, `linux-x64` and `windows-x64` packs.
 - S75-1: The Go tests compile for Windows: the POSIX cases of the file operations (umask, inode, mode bits, extended attributes, FIFOs) run under the constraint `unix` in `tests/posix_test.go` and `tests/executable_test.go`, the process tests build `sok-files.exe` on Windows, and the event source test runs the program of the kit with node from a file path.
 - S75-2: Windows watches a directory with `ReadDirectoryChangesW` and a regular file with `ReadDirectoryChangesW` on its folder, keeping the records that name the file; a read that lost its records is reported as a change, and a stop returns without waiting, so a change callback can stop a watch. The watch and policy watch cases pass on Windows x64.
 - S75-3: Windows reads `mono_ns` from `QueryUnbiasedInterruptTimePrecise` in nanoseconds, the clock of core `docs/spec/logging.md#event`.

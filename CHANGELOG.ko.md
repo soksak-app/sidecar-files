@@ -3,6 +3,7 @@
 [English](CHANGELOG.md)
 
 ## Unreleased
+- S76: version이 0.0.17이므로 release run이 Windows x64 build인 S75를 `darwin-arm64`, `linux-x64`, `windows-x64` pack으로 게시한다.
 - S75-1: Go test가 Windows용으로 compile된다. file operation의 POSIX case(umask, inode, mode bit, extended attribute, FIFO)는 `tests/posix_test.go`와 `tests/executable_test.go`에서 constraint `unix`로 실행되고, process test는 Windows에서 `sok-files.exe`를 빌드하며, event source test는 file path에서 kit의 program을 node로 실행한다.
 - S75-2: Windows는 디렉터리를 `ReadDirectoryChangesW`로, 일반 파일을 그 폴더의 `ReadDirectoryChangesW`로 감시하고 그 파일을 가리키는 기록만 남긴다. 기록을 잃은 read는 변화로 알리고, stop은 기다리지 않고 돌아오므로 변화 callback이 감시를 멈출 수 있다. 감시와 policy 감시 case가 Windows x64에서 통과한다.
 - S75-3: Windows는 `mono_ns`를 `QueryUnbiasedInterruptTimePrecise`에서 nanosecond로 읽는다. core `docs/spec/logging.md#event`의 clock이다.
