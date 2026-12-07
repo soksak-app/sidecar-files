@@ -7,7 +7,7 @@
 - S75-2: Windows는 디렉터리를 `ReadDirectoryChangesW`로, 일반 파일을 그 폴더의 `ReadDirectoryChangesW`로 감시하고 그 파일을 가리키는 기록만 남긴다. 기록을 잃은 read는 변화로 알리고, stop은 기다리지 않고 돌아오므로 변화 callback이 감시를 멈출 수 있다. 감시와 policy 감시 case가 Windows x64에서 통과한다.
 - S75-3: Windows는 `mono_ns`를 `QueryUnbiasedInterruptTimePrecise`에서 nanosecond로 읽는다. core `docs/spec/logging.md#event`의 clock이다.
 - S75-4: Windows는 macOS의 LaunchServices 등록인 `SetProcessDisplayName`에 `not implemented on windows`를 돌려주고, 주석과 spec이 그 이유를 적는다.
-- S75-5: Windows에서 Makefile은 recipe를 `sh`로 실행하고 `make build`는 package가 게시하는 `build/sok-files.exe`를 쓴다. CI는 `windows-latest`에서 `make test`를 실행하고, `.gitattributes`가 모든 checkout에 LF 줄 끝을 유지한다.
+- S75-5: Windows에서 Makefile의 recipe는 POSIX shell이 필요 없어 cmd.exe와 sh 모두에서 실행되고, `make build`는 package가 게시하는 `build/sok-files.exe`를 쓴다. CI는 `windows-latest`에서 `make test`를 실행하고, `.gitattributes`가 모든 checkout에 LF 줄 끝을 유지한다.
 - S75-6: release workflow가 `windows-latest`에서 `soksak-sidecar-files-<version>-windows-x64.tgz`를 pack한다.
 - S75-1: Windows에서 `/`나 `\`로 시작하거나 volume을 적은 요청 path는 `must be relative to the root`로 실패하고, event log는 현재 사용자의 보호된 접근 목록으로 폴더와 파일을 만들며 rotation에서 열린 파일의 이름을 바꾼다.
 - S75-7: Windows에서 `executable: true`는 0755의 보호된 접근 목록을 주고, 만든 파일과 폴더는 폴더의 목록을 가지며, `createFolder`는 path의 없는 부모를 만든다.

@@ -7,7 +7,7 @@
 - S75-2: Windows watches a directory with `ReadDirectoryChangesW` and a regular file with `ReadDirectoryChangesW` on its folder, keeping the records that name the file; a read that lost its records is reported as a change, and a stop returns without waiting, so a change callback can stop a watch. The watch and policy watch cases pass on Windows x64.
 - S75-3: Windows reads `mono_ns` from `QueryUnbiasedInterruptTimePrecise` in nanoseconds, the clock of core `docs/spec/logging.md#event`.
 - S75-4: Windows returns `not implemented on windows` for `SetProcessDisplayName`, the LaunchServices registration of macOS; the comment and the spec state why.
-- S75-5: On Windows the Makefile runs its recipes with `sh` and `make build` writes `build/sok-files.exe`, which the package publishes; CI runs `make test` on `windows-latest`, and `.gitattributes` keeps LF line ends in every checkout.
+- S75-5: On Windows the recipes of the Makefile need no POSIX shell and run with cmd.exe as well as with sh, and `make build` writes `build/sok-files.exe`, which the package publishes; CI runs `make test` on `windows-latest`, and `.gitattributes` keeps LF line ends in every checkout.
 - S75-6: The release workflow packs `soksak-sidecar-files-<version>-windows-x64.tgz` on `windows-latest`.
 - S75-1: On Windows a request path that starts with `/` or `\` or names a volume fails with `must be relative to the root`, and the event log creates its folder and files with the protected access list of the current user and renames its open file at the rotation.
 - S75-7: On Windows `executable: true` gives the protected access list of 0755, a created file or folder takes the list of its folder, and `createFolder` creates the missing parents of a path.
