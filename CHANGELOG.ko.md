@@ -9,6 +9,7 @@
 - S75-4: Windows는 macOS의 LaunchServices 등록인 `SetProcessDisplayName`에 `not implemented on windows`를 돌려주고, 주석과 spec이 그 이유를 적는다.
 - S75-5: Windows에서 Makefile은 recipe를 `sh`로 실행하고 `make build`는 package가 게시하는 `build/sok-files.exe`를 쓴다. CI는 `windows-latest`에서 `make test`를 실행하고, `.gitattributes`가 모든 checkout에 LF 줄 끝을 유지한다.
 - S75-6: release workflow가 `windows-latest`에서 `soksak-sidecar-files-<version>-windows-x64.tgz`를 pack한다.
+- S75-8: `sidecar.json`은 모든 platform에 `executable: "build/sok-files"`를 유지한다. Windows에서 host는 `build/sok-files.exe`를 시작한다(core `docs/spec/sidecars.md#executable-file`).
 
 - S74: version이 0.0.16이므로 release run이 S70을 게시한다. sidecar는 `SIGTERM`과 입력의 끝에서 같은 정리 하나로 끝나며, 그 정리는 `sidecar.files.exit`를 저장하고 모든 watch를 끝내고 event 파일을 flush한다. S69와 S71은 release와 그 검사가 시작하는 방법만 바꾼다.
 - S69: main push는 검사만 실행한다. 사람이 `gh workflow run release.yml -R soksak-app/sidecar-files --ref main`으로 release를 시작한다.
