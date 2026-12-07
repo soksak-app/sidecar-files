@@ -12,6 +12,7 @@
 - S75-6: The release workflow packs `soksak-sidecar-files-<version>-windows-x64.tgz` on `windows-latest`.
 - S75-1: On Windows a request path that starts with `/` or `\` or names a volume fails with `must be relative to the root`, and the event log creates its folder and files with the protected access list of the current user and renames its open file at the rotation.
 - S75-7: On Windows `executable: true` gives the protected access list of 0755, a created file or folder takes the list of its folder, and `createFolder` creates the missing parents of a path.
+- S75-1: The sidecar reads the log policy and the files of `read` and `readBytes` with an open that shares deletion on Windows, so a rename over the file by the host or an editor does not fail while the sidecar reads it.
 - S75-8: `sidecar.json` keeps `executable: "build/sok-files"` for every platform; on Windows the host starts `build/sok-files.exe` (core `docs/spec/sidecars.md#executable-file`).
 - S74: The version is 0.0.16, so the release run publishes S70: the sidecar ends through one cleanup on `SIGTERM` and on the end of its input, which stores `sidecar.files.exit`, ends every watch and flushes the event file. S69 and S71 change only how a release and its checks start.
 - S69: A push to main runs only the checks; a person starts a release with `gh workflow run release.yml -R soksak-app/sidecar-files --ref main`.

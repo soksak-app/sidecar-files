@@ -12,6 +12,7 @@
 - S75-6: release workflow가 `windows-latest`에서 `soksak-sidecar-files-<version>-windows-x64.tgz`를 pack한다.
 - S75-1: Windows에서 `/`나 `\`로 시작하거나 volume을 적은 요청 path는 `must be relative to the root`로 실패하고, event log는 현재 사용자의 보호된 접근 목록으로 폴더와 파일을 만들며 rotation에서 열린 파일의 이름을 바꾼다.
 - S75-7: Windows에서 `executable: true`는 0755의 보호된 접근 목록을 주고, 만든 파일과 폴더는 폴더의 목록을 가지며, `createFolder`는 path의 없는 부모를 만든다.
+- S75-1: 사이드카는 Windows에서 삭제를 공유하는 열기로 log policy와 `read`, `readBytes`의 파일을 읽으므로, 사이드카가 읽는 동안 host나 편집기의 rename 교체가 실패하지 않는다.
 - S75-8: `sidecar.json`은 모든 platform에 `executable: "build/sok-files"`를 유지한다. Windows에서 host는 `build/sok-files.exe`를 시작한다(core `docs/spec/sidecars.md#executable-file`).
 
 - S74: version이 0.0.16이므로 release run이 S70을 게시한다. sidecar는 `SIGTERM`과 입력의 끝에서 같은 정리 하나로 끝나며, 그 정리는 `sidecar.files.exit`를 저장하고 모든 watch를 끝내고 event 파일을 flush한다. S69와 S71은 release와 그 검사가 시작하는 방법만 바꾼다.
