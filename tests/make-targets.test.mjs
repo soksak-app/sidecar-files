@@ -8,13 +8,25 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-// Prints the recipe of a target without running it; the recipe lines name every command the target runs.
-// MAKEFLAGS and RANGE may come from an outer make, so they are removed.
-// A make run inside another make prints its directory, so the recipe is printed without it.
-function recipe(target, variables = []) {
+// The environment of a make that these cases start. MAKEFLAGS and RANGE may come from an outer make, so they are removed. On
+// Windows the recipes run in the most ordinary environment, whose PATH has no sh: GNU Make for Windows runs a recipe with sh when
+// it finds sh in PATH and otherwise with cmd.exe or as a program, so every folder of PATH that holds sh.exe is removed, and the
+// recipes must run without a POSIX shell (S75-5).
+function makeEnvironment() {
   const env = { ...process.env };
   delete env.MAKEFLAGS;
   delete env.RANGE;
+  if (process.platform === "win32") {
+    const key = Object.keys(env).find((name) => name.toUpperCase() === "PATH");
+    env[key] = env[key].split(path.delimiter).filter((folder) => folder && !existsSync(path.join(folder, "sh.exe"))).join(path.delimiter);
+  }
+  return env;
+}
+
+// Prints the recipe of a target without running it; the recipe lines name every command the target runs.
+// A make run inside another make prints its directory, so the recipe is printed without it.
+function recipe(target, variables = []) {
+  const env = makeEnvironment();
   const result = spawnSync("make", ["-n", "--no-print-directory", ...variables, target], { cwd: root, encoding: "utf8", timeout: 30000, env });
   assert.equal(result.status, 0, `make -n ${target} failed: ${result.stderr}`);
   // GNU Make for Windows writes its output in text mode, which ends each line with CRLF; a recipe line holds no carriage return.
@@ -24,7 +36,7 @@ function recipe(target, variables = []) {
 // A published commit is kept, so CI checks the message and the checklist history of each commit since the previous release tag
 // (core docs/spec/installation.md#release-checks); make test runs the format check.
 test("make check-range runs the commit message check and the checklist history check of RANGE (S53, S71)", { timeout: 30000 }, () => {
-  const commands = recipe("check-range", ["RANGE=v0.0.1..HEAD"]).trim().split("\n").filter((line) => !line.startsWith("test -n "));
+  const commands = recipe("check-range", ["RANGE=v0.0.1..HEAD"]).trim().split("\n");
   assert.deepEqual(commands, [
     'pnpm exec sok-check commits "v0.0.1..HEAD"',
     'pnpm exec sok-check docs --range "v0.0.1..HEAD"',
@@ -32,9 +44,7 @@ test("make check-range runs the commit message check and the checklist history c
 });
 
 test("make check-range without RANGE names its usage and fails (S71)", { timeout: 30000 }, () => {
-  const env = { ...process.env };
-  delete env.MAKEFLAGS;
-  delete env.RANGE;
+  const env = makeEnvironment();
   const result = spawnSync("make", ["-s", "--no-print-directory", "check-range"], { cwd: root, encoding: "utf8", timeout: 25000, env });
   assert.equal(result.status, 2, result.stderr);
   assert.match(result.stderr, /^make check-range RANGE=<revision range>\n/);
@@ -103,17 +113,30 @@ test("each go command of build and test runs without cgo on Linux (S67-1)", {
   }
 });
 
-// GNU Make for Windows runs recipes with cmd.exe unless SHELL names a shell, and Windows starts only a file whose name ends with an
-// executable extension, so on Windows make build runs under sh and writes build/sok-files.exe (S75-5).
-test("make build writes build/sok-files.exe under sh on Windows (S75-5)", {
+// Windows starts only a file whose name ends with an executable extension, so on Windows make build writes build/sok-files.exe;
+// the Makefile names no shell, because the most ordinary Windows has none but cmd.exe (S75-5).
+test("make build writes build/sok-files.exe on Windows, and the Makefile names no shell (S75-5)", {
   skip: process.platform !== "win32",
   timeout: 30000,
 }, () => {
   const build = recipe("build").trim().split("\n");
   assert.equal(build.length, 1, `make build runs ${JSON.stringify(build)}`);
   assert.match(build[0], /^node scripts\/check-link\.mjs go build .*-o build\/sok-files\.exe \.\/src$/);
-  const shell = spawnSync("make", ["--no-print-directory", "--eval", "print-shell: ; @echo $(SHELL)", "print-shell"], { cwd: root, encoding: "utf8", timeout: 30000 });
-  assert.equal(shell.status, 0, shell.stderr);
-  // GNU Make for Windows replaces SHELL with the path of the sh that it found.
-  assert.match(shell.stdout.trim(), /(?:^|[\\/])sh(?:\.exe)?$/i, "the Makefile must run its recipes with sh on Windows");
+  assert.doesNotMatch(readFileSync(path.join(root, "Makefile"), "utf8"), /^\s*SHELL\s*:?=/m, "the Makefile must not name a shell");
+});
+
+// The checks of make test run on Windows without a POSIX shell: each line runs through the shell choice of make in an
+// environment whose PATH has no sh. A path to the shell script of node_modules/.bin fails there, because make starts its .CMD
+// twin with cmd.exe, which reads node_modules as the program (S75-5).
+test("with no sh in PATH, each check line of make test runs on Windows (S75-5)", {
+  skip: process.platform !== "win32",
+  timeout: 300000,
+}, () => {
+  const lines = recipe("test").trim().split("\n").filter((line) => /\bsok-check\b/.test(line));
+  assert.equal(lines.length, 3, `make test runs the checks ${JSON.stringify(lines)}`);
+  lines.forEach((line, index) => {
+    const result = spawnSync("make", ["-s", "--no-print-directory", "--eval", `probe-${index}: ; ${line}`, `probe-${index}`],
+      { cwd: root, encoding: "utf8", timeout: 120000, env: makeEnvironment() });
+    assert.equal(result.status, 0, `${line}\n${result.stdout}${result.stderr}`);
+  });
 });

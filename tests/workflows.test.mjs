@@ -36,10 +36,13 @@ test("make release writes the npm pack file of . named with the platform into th
   const result = spawnSync("make", ["-n", "release", "OUT=/releases"], { cwd: new URL("..", import.meta.url), encoding: "utf8", timeout: 25000 });
   assert.equal(result.status, 0, result.stderr);
   // GNU make prints the directory lines of a recursive make, so the pack command is found by its program. GNU Make for Windows
-  // ends each line with CRLF.
-  const pack = result.stdout.trim().split(/\r?\n/).find((line) => line.includes("npm pack --silent")) ?? result.stdout;
-  assert.match(pack, /npm pack --silent --pack-destination \/releases/, `make release runs ${JSON.stringify(pack)}`);
-  assert.match(pack, /-(?:darwin|linux|windows)-(?:arm64|x64)\.tgz"$/, `make release names the release with the platform: ${pack}`);
+  // ends each line with CRLF. The pack runs in scripts/pack.mjs, so the recipe holds no syntax of a POSIX shell and runs with
+  // cmd.exe as well as with sh (S75-5).
+  const pack = result.stdout.trim().split(/\r?\n/).find((line) => line.includes("scripts/pack.mjs")) ?? result.stdout;
+  assert.match(pack, /^node scripts\/pack\.mjs "\/releases" "(?:darwin|linux|windows)-(?:arm64|x64)"$/, `make release runs ${JSON.stringify(pack)}`);
+  const script = read("scripts/pack.mjs");
+  assert.match(script, /"pack", "--silent", "--pack-destination"/, "scripts/pack.mjs must run npm pack into the folder");
+  assert.match(script, /-\$\{platform\}\.tgz/, "scripts/pack.mjs must name the release with the platform");
   assert.doesNotMatch(read("Makefile"), /\bSOK\b|sidecar release/, "the Makefile must not name a sok");
 });
 
