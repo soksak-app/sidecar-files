@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+
+	"github.com/soksak-app/sidecar-files/src/platform"
 )
 
 // WatchFunc watches the folder or the regular file at path through the file system events of the platform. It calls changed
@@ -23,7 +25,8 @@ func policyReport(err error) string {
 // the file changes the policy: a file that is missing puts the default policy in force, an empty file waits (no change), and a
 // refused file leaves the policy as it was and returns the refusal.
 func readPolicyFile(file string) (policy Policy, source string, change bool, err error) {
-	text, err := os.ReadFile(file)
+	// The host replaces the policy by a rename over it, which a read must not make fail on Windows.
+	text, err := platform.ReadFile(file)
 	if errors.Is(err, os.ErrNotExist) {
 		return DefaultPolicy(), "default", true, nil
 	}

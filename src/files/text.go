@@ -51,7 +51,8 @@ func readFile(root, path string, limit int64) ([]byte, error) {
 	if info.Size() > limit {
 		return nil, tooLarge(info.Size(), limit, path)
 	}
-	return os.ReadFile(target)
+	// An editor may replace the file by a rename over it, which a read must not make fail on Windows.
+	return platform.ReadFile(target)
 }
 
 // ReadBytes puts the content of the regular file path inside root into body as base64 with its version.

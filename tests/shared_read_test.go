@@ -7,6 +7,7 @@ package files_test
 // shared open of the platform, which shares reading, writing and deletion (S75-1).
 
 import (
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -14,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/soksak-app/sidecar-files/src/platform"
 )
 
 func TestTheSidecarReadsFilesOnlyThroughTheSharedOpen(t *testing.T) {
@@ -46,5 +49,33 @@ func TestTheSidecarReadsFilesOnlyThroughTheSharedOpen(t *testing.T) {
 	}
 	if len(found) != 0 {
 		t.Fatalf("the sidecar reads files without the shared open of the platform:\n%s", strings.Join(found, "\n"))
+	}
+}
+
+// A file held open by the shared open of the platform, as the policy reader and the text read hold it while they read, can be
+// replaced by a rename over it, as the host replaces the policy; the open handle keeps reading the content that it opened.
+func TestAFileHeldByTheSharedOpenCanBeReplacedByARename(t *testing.T) {
+	folder := t.TempDir()
+	path := filepath.Join(folder, "log-policy.json")
+	if err := os.WriteFile(path, []byte("before"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	held, err := platform.OpenShared(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer held.Close()
+	next := path + ".next"
+	if err := os.WriteFile(next, []byte("after"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(next, path); err != nil {
+		t.Fatalf("a rename over the file held by the shared open failed: %v", err)
+	}
+	if text, err := platform.ReadFile(path); err != nil || string(text) != "after" {
+		t.Fatalf("the replaced file reads %q, %v, want after", text, err)
+	}
+	if text, err := io.ReadAll(held); err != nil || string(text) != "before" {
+		t.Fatalf("the held handle reads %q, %v, want before", text, err)
 	}
 }
