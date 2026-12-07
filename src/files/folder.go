@@ -44,14 +44,17 @@ func resolveFolder(root, path string) (string, error) {
 		if err == nil {
 			break
 		}
+		// A missing component is looked up in its parent. On Windows a missing parent fails with ERROR_PATH_NOT_FOUND, which is
+		// also syscall.ENOTDIR there, so a missing name is checked first.
+		if errors.Is(err, fs.ErrNotExist) {
+			existing = filepath.Dir(existing)
+			continue
+		}
 		// ENOTDIR means that a component of the path is a file, so the path cannot name a folder.
 		if errors.Is(err, syscall.ENOTDIR) {
 			return "", fmt.Errorf("not a folder: %s", path)
 		}
-		if !errors.Is(err, fs.ErrNotExist) {
-			return "", err
-		}
-		existing = filepath.Dir(existing)
+		return "", err
 	}
 	resolved, err := filepath.EvalSymlinks(existing)
 	if err != nil {
@@ -59,6 +62,17 @@ func resolveFolder(root, path string) (string, error) {
 	}
 	if !within(base, resolved) {
 		return "", fmt.Errorf("path %q leaves the root", path)
+	}
+	// The deepest existing component holds the missing ones, so it must be a folder; on Windows a file below which a name is
+	// missing fails the lookup as a missing path.
+	if existing != joined {
+		info, err := os.Stat(resolved)
+		if err != nil {
+			return "", err
+		}
+		if !info.IsDir() {
+			return "", fmt.Errorf("not a folder: %s", path)
+		}
 	}
 	relative, err := filepath.Rel(existing, joined)
 	if err != nil {
