@@ -4,7 +4,9 @@ package files_test
 // saves a project file, by writing a new file and renaming it over the old one. On Windows that rename fails with "Access is
 // denied" while another handle holds the file open without FILE_SHARE_DELETE, which os.Open and os.ReadFile do not give, so a
 // read of the sidecar must not make the replace of the host or of an editor fail. The sidecar reads such files only through the
-// shared open of the platform, which shares reading, writing and deletion (S75-1).
+// shared open of the platform, which shares reading, writing and deletion. Sharing deletion is not enough: MoveFileEx, which
+// os.Rename uses, still fails while any handle to the replaced file is open, so a replace goes through the rename of the platform,
+// which replaces with POSIX semantics on Windows; the sidecar moves its own files only through it (S75-1).
 
 import (
 	"io"
@@ -20,7 +22,7 @@ import (
 )
 
 func TestTheSidecarReadsFilesOnlyThroughTheSharedOpen(t *testing.T) {
-	direct := regexp.MustCompile(`\bos\.(?:ReadFile|Open)\(`)
+	direct := regexp.MustCompile(`\bos\.(?:ReadFile|Open|Rename)\(`)
 	var found []string
 	err := filepath.WalkDir(filepath.Join("..", "src"), func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
@@ -48,12 +50,13 @@ func TestTheSidecarReadsFilesOnlyThroughTheSharedOpen(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(found) != 0 {
-		t.Fatalf("the sidecar reads files without the shared open of the platform:\n%s", strings.Join(found, "\n"))
+		t.Fatalf("the sidecar reads or moves files without the shared open or the rename of the platform:\n%s", strings.Join(found, "\n"))
 	}
 }
 
 // A file held open by the shared open of the platform, as the policy reader and the text read hold it while they read, can be
-// replaced by a rename over it, as the host replaces the policy; the open handle keeps reading the content that it opened.
+// replaced by the rename of the platform over it, as the host must replace the policy; the open handle keeps reading the content
+// that it opened.
 func TestAFileHeldByTheSharedOpenCanBeReplacedByARename(t *testing.T) {
 	folder := t.TempDir()
 	path := filepath.Join(folder, "log-policy.json")
