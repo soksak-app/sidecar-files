@@ -49,38 +49,23 @@ func ownerOf(t *testing.T, path string) string {
 	return owner.String()
 }
 
-// setAccessList writes the access list of the security descriptor string form list to path, with the flags of information.
-func setAccessList(t *testing.T, path, list string, information windows.SECURITY_INFORMATION) {
-	t.Helper()
-	descriptor, err := windows.SecurityDescriptorFromString(list)
-	if err != nil {
-		t.Fatal(err)
-	}
-	dacl, _, err := descriptor.DACL()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := windows.SetNamedSecurityInfo(path, windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION|information, nil, nil, dacl, nil); err != nil {
-		t.Fatal(err)
-	}
-}
-
-// denyListing gives dir a protected access list without entries, which allows no listing, and returns the text of the failure
-// of its listing; the cleanup gives dir the list that it inherits from its parent again, so the folder can be removed.
+// denyListing holds dir open without sharing, so every other open of dir, and with it its listing, fails with a sharing
+// violation, and returns the text of that failure; the cleanup closes the handle, so the folder can be removed. An access list
+// cannot refuse the listing to every user: Go opens a folder with FILE_FLAG_BACKUP_SEMANTICS, so a token whose backup privilege is
+// enabled, as the elevated administrator of a GitHub Windows runner can be, reads a folder whose access list allows nobody. A
+// sharing mode binds every open, whatever its privileges.
 func denyListing(t *testing.T, dir string) string {
 	t.Helper()
-	t.Cleanup(func() {
-		descriptor, err := windows.SecurityDescriptorFromString("D:")
-		if err != nil {
-			return
-		}
-		if dacl, _, err := descriptor.DACL(); err == nil {
-			_ = windows.SetNamedSecurityInfo(dir, windows.SE_FILE_OBJECT,
-				windows.DACL_SECURITY_INFORMATION|windows.UNPROTECTED_DACL_SECURITY_INFORMATION, nil, nil, dacl, nil)
-		}
-	})
-	setAccessList(t, dir, "D:P", windows.PROTECTED_DACL_SECURITY_INFORMATION)
-	return "Access is denied."
+	name, err := windows.UTF16PtrFromString(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handle, err := windows.CreateFile(name, windows.FILE_LIST_DIRECTORY, 0, nil, windows.OPEN_EXISTING, windows.FILE_FLAG_BACKUP_SEMANTICS, 0)
+	if err != nil {
+		t.Fatalf("open %s without sharing: %v", dir, err)
+	}
+	t.Cleanup(func() { _ = windows.CloseHandle(handle) })
+	return windows.ERROR_SHARING_VIOLATION.Error()
 }
 
 // contract: log.writer.files-are-private
