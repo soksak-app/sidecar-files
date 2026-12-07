@@ -6,6 +6,7 @@ package platform
 
 import (
 	"errors"
+	"os"
 	"sync"
 )
 
@@ -22,6 +23,10 @@ type Platform interface {
 	// SetProcessDisplayName registers the current process with the requested display name on macOS. Other operating systems
 	// return an explicit not-implemented error; callers use this operation only on macOS.
 	SetProcessDisplayName(string) error
+	// SetExecutable gives the open regular file the access of the mode 0755, exactly and not masked by the umask: the mode itself
+	// on macOS and Linux, and on Windows, which keeps no file modes, the protected access list that core maps 0755 to, in which
+	// the owner of the file has all access and Everyone reads and executes.
+	SetExecutable(file *os.File) error
 }
 
 var (

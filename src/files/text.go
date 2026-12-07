@@ -12,6 +12,8 @@ import (
 	"io/fs"
 	"os"
 	"unicode/utf8"
+
+	"github.com/soksak-app/sidecar-files/src/platform"
 )
 
 // textLimit 은 read 하는 파일과 write 하는 text 의 최대 바이트 수다.
@@ -209,8 +211,8 @@ func Write(root, path, text string, expect *string, bom, executable bool) (strin
 }
 
 // writeFile writes content to path inside root with the in-place, expect and creation rules of Write and returns
-// the version of content. The mode is set to 0755 after the expect check and before any byte is written, so a
-// refused request keeps the mode. Chmod ignores the umask, which is the reason 0755 is exact. A new file whose mode
+// the version of content. The mode is set to 0755 through the platform after the expect check and before any byte is written,
+// so a refused request keeps the mode; on Windows the mode is the access list that core maps 0755 to. A new file whose mode
 // cannot be set is removed, because the next write without expect would refuse it as existing.
 func writeFile(root, path string, content []byte, expect *string, executable bool) (string, error) {
 	file, err := openForWrite(root, path, expect)
@@ -218,7 +220,11 @@ func writeFile(root, path string, content []byte, expect *string, executable boo
 		return "", err
 	}
 	if executable {
-		if err := file.Chmod(0o755); err != nil {
+		current, err := platform.Current()
+		if err == nil {
+			err = current.SetExecutable(file)
+		}
+		if err != nil {
 			err = errors.Join(fmt.Errorf("chmod %s: %w", path, err), file.Close())
 			if expect == nil {
 				err = errors.Join(err, os.Remove(file.Name()))
