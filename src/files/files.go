@@ -474,7 +474,7 @@ func resolve(root, path string) (string, error) {
 // resolveIn 은 resolve 와 같다. missing 이면 path 가 없을 때 그 부모 디렉터리를 따라간 경로에 마지막 이름을 붙인다.
 // 새 파일을 만들 경로다. 대상이 없는 심볼릭 링크도 이 경로가 되며, 만들기의 O_EXCL 이 그 링크를 있는 것으로 거절한다.
 func resolveIn(root, path string, missing bool) (string, error) {
-	if filepath.IsAbs(path) {
+	if absolute(path) {
 		return "", fmt.Errorf("path %q must be relative to the root", path)
 	}
 	base, err := filepath.EvalSymlinks(root)
@@ -499,6 +499,12 @@ func resolveIn(root, path string, missing bool) (string, error) {
 		return "", fmt.Errorf("path %q leaves the root", path)
 	}
 	return target, nil
+}
+
+// absolute reports whether path is not relative to a root: an absolute path, and on Windows also a path that starts with a
+// separator, which names the root of the current drive, and a path that names a volume, such as C:x, which names another drive.
+func absolute(path string) bool {
+	return filepath.IsAbs(path) || filepath.VolumeName(path) != "" || (path != "" && os.IsPathSeparator(path[0]))
 }
 
 // within 은 절대 경로 target 이 base 이거나 그 안에 있는지 반환한다.

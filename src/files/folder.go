@@ -26,7 +26,7 @@ func CreateFolder(root, path string) error {
 // ancestor of path is resolved through its symbolic links; the components below it do not exist, so they are new names
 // inside that ancestor and cannot be symbolic links.
 func resolveFolder(root, path string) (string, error) {
-	if filepath.IsAbs(path) {
+	if absolute(path) {
 		return "", fmt.Errorf("path %q must be relative to the root", path)
 	}
 	base, err := filepath.EvalSymlinks(root)

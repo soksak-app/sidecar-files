@@ -11,7 +11,7 @@
 
 | 요청 본문 | 답 본문 |
 | --- | --- |
-| `{operation: "list", id, path}` | `{id, entries: [{name, directory, modified}]}`: `root/path`의 항목. 디렉터리가 먼저 오고 각 묶음은 이름순이다. `modified`는 항목의 수정 시각이며 Unix epoch 이후 millisecond 수의 정수다. 대상이 있는 symbolic link는 대상의 종류와 시각을, 대상이 없는 link는 자기 시각을 담는다. 디렉터리를 읽은 뒤 정보를 읽기 전에 지워진 항목은 그 오류로 목록을 실패시킨다. `path`는 `root` 기준 상대 경로이며 `""`는 `root` 자신이다 |
+| `{operation: "list", id, path}` | `{id, entries: [{name, directory, modified}]}`: `root/path`의 항목. 디렉터리가 먼저 오고 각 묶음은 이름순이다. `modified`는 항목의 수정 시각이며 Unix epoch 이후 millisecond 수의 정수다. 대상이 있는 symbolic link는 대상의 종류와 시각을, 대상이 없는 link는 자기 시각을 담는다. 디렉터리를 읽은 뒤 정보를 읽기 전에 지워진 항목은 그 오류로 목록을 실패시킨다. `path`는 `root` 기준 상대 경로이며 `""`는 `root` 자신이고, 절대 `path`는 `path "<path>" must be relative to the root`로 실패한다. Windows에서는 `/`나 `\`로 시작하거나 `C:x`처럼 volume을 적은 `path`도 절대 경로다 |
 | `{operation: "watch", id, paths}` | `{id}`: 세션이 감시하는 경로를 `paths`(`root` 기준 상대 경로, `list`와 같이 검사)로 바꾼다. 빈 목록은 감시를 멈춘다. 그 뒤 감시하는 디렉터리의 항목이 생기거나 지워지거나 이름이 바뀔 때와, 감시하는 일반 파일의 내용이 쓰이거나 늘어날 때(macOS 파일의 kqueue `NOTE_WRITE`나 `NOTE_EXTEND`; Linux 파일의 inotify 쓰기, 삭제, 이동 event; Windows 파일의 마지막 쓰기 시각이나 크기의 변화와 파일 자신의 삭제나 이름 변경) 사이드카는 `id` 없이 `{changed: path}`를 보낸다. 시작한 감시가 실패하거나, sidecar가 끝날 때 감시가 멈추지 않으면 사이드카는 `id` 없이 `{error: text}`를 보낸다. 이 message는 어떤 요청에도 답하지 않는다 |
 | `{operation: "snapshot", id}` | `{id, tree: {generation, entries, selected}}`: 이 sidecar session과 project root의 표시 트리 전체. project root는 generation 1에서 펼쳐지고 처음에는 선택이 없다 |
 | `{operation: "expand", id, generation, path}` | `{id, tree: {generation, entries, selected}}`: `path`의 나열된 디렉터리를 펼쳐 자식을 나열하고 펼친 모든 디렉터리를 감시한다 |
